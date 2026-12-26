@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/admin-auth";
 import { db, isFirebaseConfigured } from "@/lib/firebase";
 import { collection, getDocs, doc, setDoc } from "firebase/firestore";
 import { FALLBACK_MENU } from "@/lib/constants";
@@ -31,15 +32,11 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
+    const denied = requireAdmin(req);
+    if (denied) return denied;
+
     if (!isFirebaseConfigured || !db) {
       return NextResponse.json({ error: "Firebase not configured" }, { status: 500 });
-    }
-
-    // Verify Passkey
-    const authHeader = req.headers.get("Authorization");
-    const passkey = authHeader?.replace("Bearer ", "").trim();
-    if (passkey !== process.env.ADMIN_PASSKEY) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const body = await req.json();

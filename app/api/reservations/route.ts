@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { ID } from "appwrite";
 import { databases } from "@/lib/appwrite";
+import { requireAdmin } from "@/lib/admin-auth";
 import { db, isFirebaseConfigured } from "@/lib/firebase";
 import { collection, getDocs, doc, setDoc } from "firebase/firestore";
 import { reservationSchema } from "@/lib/validations";
@@ -9,8 +10,11 @@ import { sendReservationEmail } from "@/lib/resend";
 const databaseId = process.env.NEXT_PUBLIC_APPWRITE_DATABASE_ID;
 const collectionId = process.env.NEXT_PUBLIC_APPWRITE_RESERVATIONS_COLLECTION_ID;
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
+    const denied = requireAdmin(req);
+    if (denied) return denied;
+
     if (!isFirebaseConfigured || !db) {
       console.warn("Firebase not configured. Returning empty bookings log.");
       return NextResponse.json({ source: "mock", data: [] });
