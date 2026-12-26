@@ -1198,7 +1198,7 @@ export default function AdminDashboard() {
 
                 <div>
                   <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">
-                    Send Client Email Confirmations (Resend)
+                    Send Client Email Confirmations (Gmail / Resend)
                   </label>
                   <div className="flex items-center mt-3">
                     <input

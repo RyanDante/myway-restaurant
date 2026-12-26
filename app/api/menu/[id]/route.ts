@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
-import { db, isFirebaseConfigured } from "@/lib/firebase";
-import { doc, updateDoc, deleteDoc } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 
 export async function PUT(
   req: Request,
@@ -11,7 +10,7 @@ export async function PUT(
     const denied = requireAdmin(req);
     if (denied) return denied;
 
-    if (!isFirebaseConfigured || !db) {
+    if (!db) {
       return NextResponse.json({ error: "Firebase not configured" }, { status: 500 });
     }
 
@@ -29,8 +28,8 @@ export async function PUT(
     if (body.dietary !== undefined) updatedData.dietary = body.dietary;
     if (body.featured !== undefined) updatedData.featured = Boolean(body.featured);
 
-    const docRef = doc(db, "menu", id);
-    await updateDoc(docRef, updatedData);
+    const docRef = db.collection("menu").doc(id);
+    await docRef.update(updatedData);
 
     return NextResponse.json({ success: true, data: { id, ...updatedData } });
   } catch (error: any) {
@@ -47,12 +46,12 @@ export async function DELETE(
     const denied = requireAdmin(req);
     if (denied) return denied;
 
-    if (!isFirebaseConfigured || !db) {
+    if (!db) {
       return NextResponse.json({ error: "Firebase not configured" }, { status: 500 });
     }
 
     const { id } = await params;
-    await deleteDoc(doc(db, "menu", id));
+    await db.collection("menu").doc(id).delete();
 
     return NextResponse.json({ success: true, message: `Document ${id} deleted successfully` });
   } catch (error: any) {

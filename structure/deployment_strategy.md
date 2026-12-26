@@ -9,7 +9,7 @@ PRODUCTION
   → Vercel (automatic, main branch)
   → Neon PostgreSQL (production branch)
   → Cloudinary (image CDN)
-  → Resend (email delivery)
+  → Gmail SMTP, with Resend as backup (email delivery)
   → Environment variables in Vercel dashboard
 
 DOMAIN

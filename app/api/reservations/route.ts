@@ -1,26 +1,37 @@
-import { NextResponse } from "next/server";
-import { ID } from "appwrite";
-import { databases } from "@/lib/appwrite";
+import { after, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
-import { db, isFirebaseConfigured } from "@/lib/firebase";
-import { collection, getDocs, doc, setDoc } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 import { reservationSchema } from "@/lib/validations";
-import { sendReservationEmail } from "@/lib/resend";
+import { sendReservationEmail } from "@/lib/email";
+import { allowIp, checkBookingLimits } from "@/lib/rate-limit";
 
-const databaseId = process.env.NEXT_PUBLIC_APPWRITE_DATABASE_ID;
-const collectionId = process.env.NEXT_PUBLIC_APPWRITE_RESERVATIONS_COLLECTION_ID;
+// Leaves time after the response to try both email providers
+export const maxDuration = 60;
+
+// Firestore can keep retrying when it cannot connect, so give up and tell the customer
+const SAVE_TIMEOUT_MS = 15_000;
+
+function bookingNotSaved(status: number) {
+  return NextResponse.json(
+    {
+      error:
+        "Sorry, we could not save your booking. Please try again, or call +237 6 51 37 18 00 to reserve your table.",
+    },
+    { status },
+  );
+}
 
 export async function GET(req: Request) {
   try {
     const denied = requireAdmin(req);
     if (denied) return denied;
 
-    if (!isFirebaseConfigured || !db) {
+    if (!db) {
       console.warn("Firebase not configured. Returning empty bookings log.");
       return NextResponse.json({ source: "mock", data: [] });
     }
 
-    const querySnapshot = await getDocs(collection(db, "reservations"));
+    const querySnapshot = await db.collection("reservations").get();
     const reservationsList = querySnapshot.docs.map((doc) => ({
       id: doc.id,
       ...doc.data(),
@@ -40,9 +51,24 @@ export async function GET(req: Request) {
   }
 }
 
+function tooManyBookings() {
+  return NextResponse.json(
+    { error: "Too many booking requests. Please try again in an hour or call +237 6 51 37 18 00." },
+    { status: 429, headers: { "Retry-After": "3600" } },
+  );
+}
+
 export async function POST(request: Request) {
   try {
     const body = await request.json();
+
+    // Hidden form field that people never see but simple bots fill in
+    if (body?.contactUrl) {
+      return NextResponse.json(
+        { error: "We could not submit your booking. Please call +237 6 51 37 18 00." },
+        { status: 400 },
+      );
+    }
 
     // Validate the request body
     const validation = reservationSchema.safeParse(body);
@@ -55,93 +81,51 @@ export async function POST(request: Request) {
 
     const reservationData = validation.data;
 
-    // Dispatch email confirmation using Resend API asynchronously
-    sendReservationEmail(reservationData).catch((err) =>
-      console.error('Failed to send reservation email confirmation:', err)
-    );
+    if (!allowIp(request)) return tooManyBookings();
 
-    // Save to Firestore if configured
-    if (isFirebaseConfigured && db) {
-      const docId = "booking-" + Math.random().toString(36).substr(2, 9) + Date.now().toString().slice(-4);
-      const documentData = {
-        id: docId,
-        name: reservationData.name,
-        email: reservationData.email || "",
-        phone: reservationData.phone,
-        guests: Number(reservationData.guests),
-        date: reservationData.date,
-        time: reservationData.time,
-        specialRequests: reservationData.specialRequests || "",
-        preorderType: reservationData.preorderType || "none",
-        preorderedFood: reservationData.preorderedFood || "",
-        guestOrders: reservationData.guestOrders || "",
-        status: "pending",
-        createdAt: new Date().toISOString(),
-      };
-
-      await setDoc(doc(db, "reservations", docId), documentData);
-      return NextResponse.json(
-        { message: "Reservation recorded successfully in Firestore", data: documentData },
-        { status: 201 }
-      );
+    if (!db) {
+      console.error("Firebase is not configured. Booking not saved.");
+      return bookingNotSaved(503);
     }
 
-    // Check if Appwrite database config is present (Appwrite backup fallback)
-    if (
-      databaseId &&
-      collectionId &&
-      !databaseId.includes("placeholder") &&
-      !collectionId.includes("placeholder")
-    ) {
-      const document = await databases.createDocument(
-        databaseId,
-        collectionId,
-        ID.unique(),
-        {
-          name: reservationData.name,
-          email: reservationData.email || "",
-          phone: reservationData.phone,
-          guests: reservationData.guests,
-          date: reservationData.date,
-          time: reservationData.time,
-          specialRequests: reservationData.specialRequests || "",
-          preorderType: reservationData.preorderType || "none",
-          preorderedFood: reservationData.preorderedFood || "",
-          guestOrders: reservationData.guestOrders || "",
-          status: "pending",
-          createdAt: new Date().toISOString(),
-        },
-      );
+    const limits = await checkBookingLimits(db, reservationData.email);
+    if (!limits.allowed) return tooManyBookings();
 
-      return NextResponse.json(
-        { message: "Reservation recorded successfully in Appwrite", data: document },
-        { status: 201 },
-      );
-    }
-
-    // Double fallback (Mock success)
-    const mockId = "mock-reservation-" + Math.random().toString(36).substr(2, 9);
-    const mockData = {
-      id: mockId,
-      ...reservationData,
+    const docId = "booking-" + Math.random().toString(36).substr(2, 9) + Date.now().toString().slice(-4);
+    const documentData = {
+      id: docId,
+      name: reservationData.name,
+      email: reservationData.email || "",
+      phone: reservationData.phone,
+      guests: Number(reservationData.guests),
+      date: reservationData.date,
+      time: reservationData.time,
+      specialRequests: reservationData.specialRequests || "",
+      preorderType: reservationData.preorderType || "none",
+      preorderedFood: reservationData.preorderedFood || "",
+      guestOrders: reservationData.guestOrders || "",
       status: "pending",
       createdAt: new Date().toISOString(),
     };
+
+    await Promise.race([
+      db.collection("reservations").doc(docId).set(documentData),
+      new Promise((_, reject) =>
+        setTimeout(() => reject(new Error("Saving the booking timed out")), SAVE_TIMEOUT_MS),
+      ),
+    ]);
+    if (limits.sendEmails) {
+      // Runs after the response, and keeps the serverless function alive until it finishes
+      after(() => sendReservationEmail(reservationData));
+    } else {
+      console.error("Daily booking email cap reached. Booking saved without emails:", docId);
+    }
     return NextResponse.json(
-      {
-        message: "Reservation recorded (Mock fallback mode)",
-        data: mockData,
-      },
-      { status: 201 },
+      { message: "Reservation recorded successfully in Firestore", data: documentData },
+      { status: 201 }
     );
-  } catch (error: any) {
+  } catch (error) {
     console.error("Reservation submission error:", error);
-    return NextResponse.json(
-      {
-        error:
-          error.message || "An error occurred while saving the reservation",
-      },
-      { status: 500 },
-    );
+    return bookingNotSaved(500);
   }
 }

@@ -1,17 +1,16 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
-import { db, isFirebaseConfigured } from "@/lib/firebase";
-import { collection, getDocs, doc, setDoc } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 import { FALLBACK_MENU } from "@/lib/constants";
 
 export async function GET() {
   try {
-    if (!isFirebaseConfigured || !db) {
+    if (!db) {
       console.warn("Firebase configuration is not set up. Serving fallback constants.");
       return NextResponse.json({ source: "fallback", data: FALLBACK_MENU });
     }
 
-    const querySnapshot = await getDocs(collection(db, "menu"));
+    const querySnapshot = await db.collection("menu").get();
     
     if (querySnapshot.empty) {
       console.warn("Firebase Firestore 'menu' collection is empty. Serving fallback constants.");
@@ -35,7 +34,7 @@ export async function POST(req: Request) {
     const denied = requireAdmin(req);
     if (denied) return denied;
 
-    if (!isFirebaseConfigured || !db) {
+    if (!db) {
       return NextResponse.json({ error: "Firebase not configured" }, { status: 500 });
     }
 
@@ -62,7 +61,7 @@ export async function POST(req: Request) {
       featured: !!featured,
     };
 
-    await setDoc(doc(db, "menu", docId), newItem);
+    await db.collection("menu").doc(docId).set(newItem);
 
     return NextResponse.json({ success: true, data: newItem });
   } catch (error: any) {

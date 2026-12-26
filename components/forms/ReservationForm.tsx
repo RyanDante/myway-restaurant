@@ -145,8 +145,9 @@ export function ReservationForm() {
     return total;
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const contactUrl = new FormData(e.currentTarget).get("contactUrl");
     setIsSubmitting(true);
     setSubmitStatus("idle");
     setErrors({});
@@ -180,12 +181,15 @@ export function ReservationForm() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(result.data),
+        body: JSON.stringify({ ...result.data, contactUrl }),
       });
 
       if (!response.ok) {
-        const errData = await response.json();
-        throw new Error(errData.error || "Failed to submit reservation");
+        const errData = await response.json().catch(() => null);
+        throw new Error(
+          errData?.error ||
+            "Sorry, we could not save your booking. Please call +237 6 51 37 18 00 to reserve your table.",
+        );
       }
 
       setSubmitStatus("success");
@@ -237,6 +241,11 @@ export function ReservationForm() {
       )}
 
       <form onSubmit={handleSubmit} className="space-y-6">
+        {/* Bot trap: hidden from people and screen readers, must stay empty */}
+        <div className="hidden" aria-hidden="true">
+          <input type="text" name="contactUrl" tabIndex={-1} autoComplete="off" />
+        </div>
+
         {/* Name */}
         <div>
           <label

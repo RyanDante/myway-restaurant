@@ -51,7 +51,7 @@ export default function PrivacyPolicyPage() {
             3. Data Storage & Security
           </h2>
           <p>
-            Your information is stored securely on servers compliant with modern standards (including Appwrite databases). We implement various security protocols to keep your personal data protected from unauthorized leaks.
+            Your information is stored securely on servers compliant with modern standards (including Google Firebase databases). We implement various security protocols to keep your personal data protected from unauthorized leaks.
           </p>
         </section>
 
