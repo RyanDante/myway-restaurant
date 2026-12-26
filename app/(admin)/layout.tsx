@@ -15,7 +15,7 @@ export default function AdminLayout({
             <h1 className="text-lg font-bold tracking-widest text-gold-500">
               MYWAY ADMIN
             </h1>
-            <p className="text-xs text-neutral-500">BaaS Appwrite Dashboard</p>
+            <p className="text-xs text-neutral-500">Restaurant Dashboard</p>
           </div>
 
           <nav className="flex flex-col space-y-2">

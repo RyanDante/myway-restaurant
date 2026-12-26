@@ -1,3 +1,5 @@
+import "server-only";
+import nodemailer from "nodemailer";
 import { FALLBACK_MENU } from "./constants";
 
 interface EmailParams {
@@ -13,14 +15,119 @@ interface EmailParams {
   guestOrders?: string;
 }
 
-export async function sendReservationEmail(params: EmailParams) {
-  const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey) {
-    console.warn("RESEND_API_KEY is not defined. Email confirmation skipped.");
+interface Message {
+  to: string;
+  replyTo?: string;
+  subject: string;
+  text: string;
+  html: string;
+}
+
+interface Provider {
+  name: string;
+  send: (message: Message) => Promise<void>;
+}
+
+/** Gmail over SMTP, or null when it is not configured. */
+function gmailProvider(): Provider | null {
+  const user = process.env.GMAIL_USER?.trim();
+  // Google displays app passwords in groups of four; the spaces are not part of them.
+  const pass = process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "");
+  if (!user || !pass) return null;
+
+  const transporter = nodemailer.createTransport({
+    host: "smtp.gmail.com",
+    port: 465,
+    secure: true,
+    auth: { user, pass },
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 15_000,
+  });
+
+  return {
+    name: "Gmail",
+    send: async ({ to, replyTo, ...content }) => {
+      await transporter.sendMail({
+        ...content,
+        // Gmail only sends as the signed-in account, so the from address must match it.
+        from: { name: "MyWay Restaurant", address: user },
+        to: { name: "", address: to },
+        replyTo: replyTo ? { name: "", address: replyTo } : undefined,
+      });
+    },
+  };
+}
+
+/** Resend's API, or null when it is not configured. */
+function resendProvider(): Provider | null {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  if (!apiKey) return null;
+  // The default test sender only delivers to the Resend account's own address.
+  const from = process.env.RESEND_FROM_EMAIL?.trim() || "onboarding@resend.dev";
+
+  return {
+    name: "Resend",
+    send: async ({ to, replyTo, subject, text, html }) => {
+      const response = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({ from, to, reply_to: replyTo, subject, text, html }),
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!response.ok) {
+        throw new Error(`Resend returned ${response.status}: ${await response.text()}`);
+      }
+    },
+  };
+}
+
+/** Tries each provider in order until one accepts the message. Never throws. */
+async function deliver(label: string, message: Message, providers: Provider[]) {
+  for (const provider of providers) {
+    try {
+      await provider.send(message);
+      console.log(`Sent ${label} email via ${provider.name}`);
+      return;
+    } catch (error) {
+      console.error(`${provider.name} failed to send ${label} email:`, error);
+    }
+  }
+  console.error(`No email provider could send the ${label} email.`);
+}
+
+/** Booking details come from the public form, so escape them before putting them in HTML. */
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/** Sends the customer confirmation and the restaurant alert: Gmail first, Resend as backup. Never throws. */
+export async function sendReservationEmail(booking: EmailParams) {
+  const providers = [gmailProvider(), resendProvider()].filter((provider) => provider !== null);
+  if (providers.length === 0) {
+    console.warn("Neither Gmail nor Resend is configured. Reservation emails skipped.");
     return;
   }
 
-  const fromEmail = process.env.RESEND_FROM_EMAIL || "onboarding@resend.dev";
+  // HTML-safe copy for the templates below. guestOrders is JSON and is only used for menu lookups.
+  const params = {
+    ...booking,
+    name: escapeHtml(booking.name),
+    email: escapeHtml(booking.email),
+    phone: escapeHtml(booking.phone),
+    date: escapeHtml(booking.date),
+    time: escapeHtml(booking.time),
+    specialRequests: booking.specialRequests && escapeHtml(booking.specialRequests),
+    preorderType: booking.preorderType && escapeHtml(booking.preorderType),
+  };
 
   // Build the preorder HTML detail block
   let preorderHTML = "";
@@ -40,7 +147,8 @@ export async function sendReservationEmail(params: EmailParams) {
       let orderLines = "";
       let total = 0;
 
-      Object.entries(orders).forEach(([guestIndex, order]: [string, any]) => {
+      Object.entries(orders).forEach(([guestKey, order]: [string, any]) => {
+        const guestIndex = escapeHtml(guestKey);
         let guestChoice = "";
         if (order.foodId) {
           const food = FALLBACK_MENU.find((i) => i.id === order.foodId);
@@ -187,40 +295,45 @@ export async function sendReservationEmail(params: EmailParams) {
     </div>
   `;
 
-  try {
-    // Send Customer Confirmation Email
-    await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        from: fromEmail,
-        to: params.email,
-        subject: "Reservation Confirmed - MyWay Restaurant",
-        html: customerEmailHtml,
-      }),
-    });
+  // A plain-text version alongside the HTML helps with spam filtering.
+  const summary = [
+    `Name: ${booking.name}`,
+    `Phone: ${booking.phone}`,
+    `Date: ${booking.date}`,
+    `Time: ${booking.time}`,
+    `Guests: ${booking.guests}`,
+    `Special requests: ${booking.specialRequests || "None"}`,
+  ].join("\n");
 
-    // If a notification email is set, send new booking alert to admin
-    const adminNotifyEmail = process.env.ADMIN_NOTIFY_EMAIL || "reservations@myway-restaurant.com";
-    if (adminNotifyEmail) {
-      await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          from: fromEmail,
-          to: adminNotifyEmail,
-          subject: `New Reservation Request - ${params.name}`,
-          html: adminEmailHtml,
-        }),
-      });
-    }
-  } catch (error) {
-    console.error("Resend API failed to dispatch emails:", error);
-  }
+  const restaurantInbox =
+    process.env.ADMIN_NOTIFY_EMAIL?.trim() ||
+    process.env.GMAIL_USER?.trim() ||
+    "reservations@myway-restaurant.com";
+
+  // Sent independently, so one failing does not stop the other.
+  await Promise.all([
+    deliver(
+      "restaurant alert",
+      {
+        to: restaurantInbox,
+        // Replying to the alert writes to the customer.
+        replyTo: booking.email,
+        subject: `New Reservation Request - ${booking.name}`,
+        text: `A new table booking has been placed on the website.\n\nEmail: ${booking.email}\n${summary}`,
+        html: adminEmailHtml,
+      },
+      providers,
+    ),
+    deliver(
+      "customer confirmation",
+      {
+        to: booking.email,
+        replyTo: restaurantInbox,
+        subject: "Reservation Confirmed - MyWay Restaurant",
+        text: `Thank you for choosing MyWay Restaurant. Your table reservation is confirmed.\n\n${summary}\n\nTo change your reservation, call +237 6 51 37 18 00.\nMyWay Restaurant, Douala, Cameroon`,
+        html: customerEmailHtml,
+      },
+      providers,
+    ),
+  ]);
 }

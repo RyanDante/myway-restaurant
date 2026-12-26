@@ -1,8 +1,17 @@
 # Database
 DATABASE_URL=
 
-# Email (Resend)
+# Firebase (private server access)
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=
+FIREBASE_CLIENT_EMAIL=
+FIREBASE_PRIVATE_KEY=
+
+# Email (Gmail first, Resend as backup)
+GMAIL_USER=
+GMAIL_APP_PASSWORD=
 RESEND_API_KEY=
+RESEND_FROM_EMAIL=
+ADMIN_NOTIFY_EMAIL=
 
 # Cloudinary
 CLOUDINARY_CLOUD_NAME=

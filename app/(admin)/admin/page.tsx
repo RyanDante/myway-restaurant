@@ -121,8 +121,22 @@ export default function AdminDashboard() {
   const loadReservations = async () => {
     setLoadingReservations(true);
     try {
-      const res = await fetch("/api/reservations");
+      const token = localStorage.getItem("admin_token") || "";
+      const res = await fetch("/api/reservations", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
       const data = await res.json();
+      if (res.status === 401 || res.status === 503) {
+        // Saved passcode is no longer valid: return to the login screen
+        localStorage.removeItem("admin_token");
+        setIsAuthenticated(false);
+        setAuthError(
+          res.status === 401
+            ? "Your session is no longer valid. Please log in again."
+            : data.error,
+        );
+        return;
+      }
       setReservations(data.data || []);
     } catch (err) {
       console.error("Error loading reservations:", err);
@@ -1184,7 +1198,7 @@ export default function AdminDashboard() {
 
                 <div>
                   <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">
-                    Send Client Email Confirmations (Resend)
+                    Send Client Email Confirmations (Gmail / Resend)
                   </label>
                   <div className="flex items-center mt-3">
                     <input

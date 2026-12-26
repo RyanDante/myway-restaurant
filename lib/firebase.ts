@@ -1,30 +1,30 @@
-import { getApps, initializeApp, getApp } from "firebase/app";
-import { getFirestore } from "firebase/firestore";
+import { cert, getApps, initializeApp } from "firebase-admin/app";
+import { getFirestore, initializeFirestore, type Firestore } from "firebase-admin/firestore";
 
-const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
-};
+// Server only. The service account bypasses the Firestore rules, so the rules can block
+// everyone else. Never give these variables a NEXT_PUBLIC_ prefix.
+const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim();
+const clientEmail = process.env.FIREBASE_CLIENT_EMAIL?.trim();
+// The key file writes line breaks as \n, and quotes may be copied along with the value.
+const privateKey = process.env.FIREBASE_PRIVATE_KEY?.trim()
+  .replace(/^"|"$/g, "")
+  .replace(/\\n/g, "\n");
 
-const isFirebaseConfigured =
-  !!firebaseConfig.projectId &&
-  !firebaseConfig.projectId.includes("placeholder");
+function connect(): Firestore | null {
+  if (!projectId || projectId.includes("placeholder") || !clientEmail || !privateKey) return null;
 
-let app;
-let db: any = null;
-
-if (isFirebaseConfigured) {
   try {
-    app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
-    db = getFirestore(app);
+    const existing = getApps()[0];
+    if (existing) return getFirestore(existing);
+
+    const app = initializeApp({ credential: cert({ projectId, clientEmail, privateKey }) });
+    // REST starts faster than gRPC on serverless functions.
+    return initializeFirestore(app, { preferRest: true });
   } catch (error) {
     console.error("Failed to initialize Firebase:", error);
+    return null;
   }
 }
 
-export { app, db, isFirebaseConfigured };
-export default db;
+/** Firestore with full access, or null when the service account is not configured. */
+export const db = connect();
