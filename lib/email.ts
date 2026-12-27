@@ -246,7 +246,7 @@ export async function sendReservationEmail(booking: EmailParams) {
         
         <div style="border-top: 1px solid #1a1a1a; padding-top: 25px; margin-top: 30px; font-size: 11px; color: #666; line-height: 1.6; font-family: sans-serif; text-align: center;">
           <p style="margin-bottom: 6px;">If you need to change your reservation details, please contact us directly at +237 6 51 37 18 00.</p>
-          <p style="margin-bottom: 0;">MyWay Restaurant, Douala, Cameroon</p>
+          <p style="margin-bottom: 0;">MyWay Restaurant, Buea, Cameroon</p>
         </div>
       </div>
     </div>
@@ -330,7 +330,7 @@ export async function sendReservationEmail(booking: EmailParams) {
         to: booking.email,
         replyTo: restaurantInbox,
         subject: "Reservation Confirmed - MyWay Restaurant",
-        text: `Thank you for choosing MyWay Restaurant. Your table reservation is confirmed.\n\n${summary}\n\nTo change your reservation, call +237 6 51 37 18 00.\nMyWay Restaurant, Douala, Cameroon`,
+        text: `Thank you for choosing MyWay Restaurant. Your table reservation is confirmed.\n\n${summary}\n\nTo change your reservation, call +237 6 51 37 18 00.\nMyWay Restaurant, Buea, Cameroon`,
         html: customerEmailHtml,
       },
       providers,
