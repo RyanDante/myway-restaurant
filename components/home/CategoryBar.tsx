@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import {
   Utensils,
   Pizza,
@@ -21,74 +21,78 @@ const categories = [
   { name: "SALAD", icon: Leaf },
 ];
 
+/** Repeats of the list, so it stays full on wide screens while looping. */
+const COPIES = 4;
+const PIXELS_PER_SECOND = 30;
+const REST_AFTER_SWIPE_MS = 1500;
+
+/** Drifts sideways by itself. Visitors can also swipe or scroll it, which pauses the drift for a moment. */
 export function CategoryBar() {
-  const container = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const element = scroller.current;
+    if (!element || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    let position = element.scrollLeft;
+    let previousTime = performance.now();
+    let restUntil = 0;
+    let isHovered = false;
+    let frame = 0;
+
+    const drift = (time: number) => {
+      const elapsed = Math.min(time - previousTime, 100);
+      previousTime = time;
+      // Moved by something other than this loop, so the visitor is scrolling
+      if (Math.abs(element.scrollLeft - position) > 2) {
+        position = element.scrollLeft;
+        restUntil = time + REST_AFTER_SWIPE_MS;
+      }
+      if (!isHovered && time > restUntil) {
+        position = (position + (PIXELS_PER_SECOND * elapsed) / 1000) % (element.scrollWidth / COPIES);
+        element.scrollLeft = position;
+      }
+      frame = requestAnimationFrame(drift);
+    };
+    const enter = (event: PointerEvent) => {
+      if (event.pointerType === "mouse") isHovered = true;
+    };
+    const leave = () => {
+      isHovered = false;
+    };
+    const rest = () => {
+      restUntil = performance.now() + REST_AFTER_SWIPE_MS;
+    };
+
+    frame = requestAnimationFrame(drift);
+    element.addEventListener("pointerenter", enter);
+    element.addEventListener("pointerleave", leave);
+    element.addEventListener("touchstart", rest, { passive: true });
+    element.addEventListener("touchmove", rest, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      element.removeEventListener("pointerenter", enter);
+      element.removeEventListener("pointerleave", leave);
+      element.removeEventListener("touchstart", rest);
+      element.removeEventListener("touchmove", rest);
+    };
+  }, []);
 
   return (
     <div
-      ref={container}
-      className="w-full border-y border-neutral-800 bg-neutral-950/50 py-6 overflow-hidden relative pointer-events-none select-none"
+      ref={scroller}
+      className="no-scrollbar flex w-full select-none overflow-x-auto overscroll-x-contain border-y border-neutral-800 bg-neutral-950/50 py-5 sm:py-6"
     >
-      <style
-        dangerouslySetInnerHTML={{
-          __html: `
-        .marquee-track {
-          display: flex;
-          width: max-content;
-          animation: marquee 30s linear infinite;
-        }
-        @keyframes marquee {
-          0% { transform: translateX(0); }
-          100% { transform: translateX(-50%); }
-        }
-        .hide-scrollbar::-webkit-scrollbar {
-          display: none !important;
-        }
-        .hide-scrollbar {
-          -ms-overflow-style: none !important;
-          scrollbar-width: none !important;
-        }
-      `,
-        }}
-      />
-
-      <div className="marquee-track hide-scrollbar">
-        {/* Track 1 */}
-        <div className="flex items-center gap-16 pr-16">
-          {categories.map((cat, i) => {
-            const Icon = cat.icon;
-            return (
-              <div
-                key={`t1-${i}`}
-                className="category-item flex items-center gap-2 shrink-0"
-              >
-                <Icon className="w-4 h-4 text-neutral-400" />
-                <span className="text-sm font-bold uppercase tracking-widest text-neutral-400 italic">
-                  {cat.name}
-                </span>
-              </div>
-            );
-          })}
+      {Array.from({ length: COPIES }, (_, copy) => (
+        <div key={copy} aria-hidden={copy > 0} className="flex shrink-0 items-center gap-10 pr-10 sm:gap-16 sm:pr-16">
+          {categories.map(({ name, icon: Icon }) => (
+            <div key={name} className="flex shrink-0 items-center gap-2">
+              <Icon className="w-4 h-4 text-neutral-400" />
+              <span className="text-sm font-bold uppercase tracking-widest text-neutral-400 italic">{name}</span>
+            </div>
+          ))}
         </div>
-
-        {/* Track 2 (Duplicate for infinite seamless loop) */}
-        <div className="flex items-center gap-16 pr-16" aria-hidden="true">
-          {categories.map((cat, i) => {
-            const Icon = cat.icon;
-            return (
-              <div
-                key={`t2-${i}`}
-                className="category-item flex items-center gap-2 shrink-0"
-              >
-                <Icon className="w-4 h-4 text-neutral-400" />
-                <span className="text-sm font-bold uppercase tracking-widest text-neutral-400 italic">
-                  {cat.name}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
+      ))}
     </div>
   );
 }
