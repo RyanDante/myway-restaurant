@@ -3,14 +3,86 @@
 import React from "react";
 import { bookingFigures, FIGURE_WEEKS } from "@/lib/bookings";
 import { OPENING_HOURS } from "@/lib/hours";
+import { countryName, deviceName, sourceName, type Share, type Traffic } from "@/lib/visitors";
 import type { Reservation } from "@/types";
-import { PageTitle } from "./ui";
+import { Loading, PageTitle } from "./ui";
+import type { Visitors } from "./use-visitors";
+import { VisitorsCard } from "./VisitorsCard";
 
 const count = (value: number, one: string) => `${value} ${value === 1 ? one : `${one}s`}`;
 const shortDate = (date: string) =>
   new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
-export function FiguresPanel({ bookings, now }: { bookings: Reservation[]; now: Date }) {
+function Shares({ title, rows, nameOf }: { title: string; rows: Share[]; nameOf: (name: string) => string }) {
+  const shown = rows.slice(0, 5);
+  const most = Math.max(1, ...shown.map(({ visitors }) => visitors));
+  if (shown.length === 0) return null;
+  return (
+    <section>
+      <h3 className="font-serif text-xl">{title}</h3>
+      <ul className="mt-4 space-y-3 text-sm">
+        {shown.map(({ name, visitors }) => (
+          <li key={name}>
+            <span className="flex justify-between gap-3">
+              <span className="min-w-0 truncate">{nameOf(name)}</span>
+              <span className="tabular-nums">
+                {visitors}
+                <span className="sr-only"> {visitors === 1 ? "visitor" : "visitors"}</span>
+              </span>
+            </span>
+            <span aria-hidden="true" className="mt-1.5 block h-1 rounded bg-rule">
+              <span
+                className="block h-full rounded bg-gold-500 transition-[width] duration-700 motion-reduce:transition-none"
+                style={{ width: `${(visitors / most) * 100}%` }}
+              />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function VisitorDetails({ traffic }: { traffic: Traffic }) {
+  return (
+    <div className="mt-8 grid gap-8 sm:grid-cols-3">
+      <Shares title="Where they are" rows={traffic.countries} nameOf={countryName} />
+      <Shares title="How they found you" rows={traffic.sources} nameOf={sourceName} />
+      <Shares title="What they use" rows={traffic.devices} nameOf={deviceName} />
+    </div>
+  );
+}
+
+/** Website visitors and booking figures. The visitors still show when the bookings cannot be loaded. */
+export function AnalyticsPanel({
+  bookings,
+  hasError,
+  now,
+  visitors,
+}: {
+  bookings: Reservation[] | null;
+  hasError: boolean;
+  now: Date;
+  visitors: Visitors;
+}) {
+  const traffic = visitors.data?.traffic;
+  return (
+    <div>
+      <PageTitle>Analytics</PageTitle>
+      <div className="mt-6">
+        <VisitorsCard visitors={visitors} />
+      </div>
+      {traffic && <VisitorDetails traffic={traffic} />}
+      {bookings ? (
+        <BookingFigures bookings={bookings} now={now} />
+      ) : (
+        !hasError && <Loading>Loading bookings...</Loading>
+      )}
+    </div>
+  );
+}
+
+function BookingFigures({ bookings, now }: { bookings: Reservation[]; now: Date }) {
   const figures = bookingFigures(bookings, now);
   const topWeek = Math.max(1, ...figures.weeks.map((week) => week.bookings));
   const topDay = Math.max(1, ...figures.days.map((day) => day.bookings));
@@ -25,7 +97,7 @@ export function FiguresPanel({ bookings, now }: { bookings: Reservation[]; now: 
 
   return (
     <div>
-      <PageTitle>Figures</PageTitle>
+      <h2 className="mt-14 font-serif text-3xl">Bookings</h2>
       <p className="mt-2 max-w-prose text-dusk">
         Counted from your saved bookings, by the day of the visit, for the {FIGURE_WEEKS} weeks since{" "}
         {shortDate(figures.firstDay)}. This week includes the days still to come.
@@ -36,7 +108,7 @@ export function FiguresPanel({ bookings, now }: { bookings: Reservation[]; now: 
       ) : (
         <div className="mt-8 grid gap-12 lg:grid-cols-2">
           <section>
-            <h2 className="font-serif text-2xl">Tables booked each week</h2>
+            <h3 className="font-serif text-2xl">Tables booked each week</h3>
             <ol className="mt-6 flex h-56 items-stretch gap-0.5 sm:gap-2">
               {figures.weeks.map((week) => (
                 <li
@@ -69,7 +141,7 @@ export function FiguresPanel({ bookings, now }: { bookings: Reservation[]; now: 
           </section>
 
           <section>
-            <h2 className="font-serif text-2xl">Busiest days</h2>
+            <h3 className="font-serif text-2xl">Busiest days</h3>
             <ol className="mt-6 space-y-3">
               {figures.days.map(({ day, bookings: total }) => (
                 <li key={day} className="grid grid-cols-[6rem_1fr] items-center gap-3 text-sm">
@@ -91,7 +163,7 @@ export function FiguresPanel({ bookings, now }: { bookings: Reservation[]; now: 
           </section>
 
           <section className="lg:col-span-2">
-            <h2 className="font-serif text-2xl">Totals</h2>
+            <h3 className="font-serif text-2xl">Totals</h3>
             <dl className="mt-4 max-w-xl border-t border-rule">
               {totals.map(([label, value]) => (
                 <div key={label} className="flex justify-between gap-4 border-b border-rule py-3">

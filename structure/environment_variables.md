@@ -22,6 +22,11 @@ CLOUDINARY_API_SECRET=
 NEXTAUTH_SECRET=
 NEXTAUTH_URL=
 
+# Page views on the dashboard (Vercel Web Analytics)
+VERCEL_ANALYTICS_TOKEN=
+VERCEL_ANALYTICS_TEAM=
+VERCEL_ANALYTICS_PROJECT=myway-restaurant
+
 # WhatsApp number (for click-to-chat links)
 NEXT_PUBLIC_WHATSAPP_NUMBER=237651371800
 

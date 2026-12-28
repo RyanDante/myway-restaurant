@@ -109,9 +109,9 @@ export function receivedAt(createdAt: string | undefined): string {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const addDays = (date: string, days: number) =>
+export const addDays = (date: string, days: number) =>
   new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
-const weekday = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();
+export const weekday = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();
 
 export const FIGURE_WEEKS = 8;
 
