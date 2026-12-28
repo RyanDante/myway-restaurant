@@ -73,4 +73,4 @@ const COPY = defineCopy<LegalText>({
   },
 });
 
-export const AccessibilityContent = () => <LegalPage copy={COPY} email={RESTAURANT_INFO.accessibilityEmail} />;
+export const AccessibilityContent = () => <LegalPage copy={COPY} email={RESTAURANT_INFO.email} />;

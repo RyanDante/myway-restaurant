@@ -9,8 +9,6 @@ export const RESTAURANT_INFO = {
   address: "Molyko, UB Junction, Lacave Building, Buea, Cameroon",
   phone: "+237 676 61 48 93",
   email: "mywayrestuarant@gmail.com",
-  privacyEmail: "privacy@mywayrestaurant.org",
-  accessibilityEmail: "accessibility@mywayrestaurant.org",
   /** Digits only, with the country code. The admin settings page can override it. */
   whatsappNumber: "237676614893",
   socials: {

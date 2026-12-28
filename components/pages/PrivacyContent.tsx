@@ -81,4 +81,4 @@ const COPY = defineCopy<LegalText>({
   },
 });
 
-export const PrivacyContent = () => <LegalPage copy={COPY} email={RESTAURANT_INFO.privacyEmail} />;
+export const PrivacyContent = () => <LegalPage copy={COPY} email={RESTAURANT_INFO.email} />;
