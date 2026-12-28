@@ -1,7 +1,8 @@
+import { MENU_COPY } from "./copy";
 import { OptimizedImage } from "@/components/ui/OptimizedImage";
 import { getCloudinaryImageUrl } from "@/lib/cloudinary";
 import type { MenuItem } from "@/lib/constants";
-import { formatPrice } from "@/lib/utils";
+import { dishPrice } from "@/lib/utils";
 
 /** The dishes staff starred in the admin page, in a row that scrolls sideways. */
 export function ChefSpecials({
@@ -17,7 +18,7 @@ export function ChefSpecials({
   return (
     <section aria-labelledby="chef-specials">
       <h2 id="chef-specials" className="font-serif text-3xl font-bold text-gold-400 md:text-4xl">
-        {currentLang === "en" ? "Chef's specials" : "Les spécialités du chef"}
+        {MENU_COPY[currentLang].specials}
       </h2>
       <ul className="mt-6 flex snap-x scheme-dark gap-5 overflow-x-auto pb-4">
         {items.map((item) => {
@@ -38,7 +39,7 @@ export function ChefSpecials({
                   className="object-cover"
                 />
                 <span className="mt-3 block font-bold text-white transition-colors group-hover:text-gold-400">{name}</span>
-                <span className="text-sm text-gold-500">{formatPrice(item.price)}</span>
+                <span className="text-sm text-gold-500">{dishPrice(item.price, currentLang)}</span>
               </button>
             </li>
           );

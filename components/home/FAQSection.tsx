@@ -5,167 +5,131 @@ import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Plus, Minus } from "lucide-react";
-import { OPENING_HOURS, formatHours } from "@/lib/hours";
 import { GoldDivider } from "@/components/ui/GoldDivider";
+import { useCopy, useLang } from "@/components/use-lang";
+import { OPENING_HOURS, dayName, formatHours } from "@/lib/hours";
+import { defineCopy } from "@/lib/i18n";
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(useGSAP, ScrollTrigger);
 }
 
-const faqs = [
-  {
-    question:
-      "What are the most recommended traditional and continental dishes at MyWay Restaurant Buea?",
-    answer: (
-      <div className="space-y-4 text-neutral-400 text-sm md:text-base">
-        <p>
-          At MyWay Restaurant Buea, the “most recommended” items people
-          consistently rave about tend to fall into two buckets: hearty
-          traditional Cameroonian-style plates and continental/international
-          comfort food.
-        </p>
+/** Short, direct answers that hold on their own, because search engines and AI assistants quote them. */
+const COPY = defineCopy<FAQCopy>({
+  en: {
+    label: "Good to Know",
+    title: ["Frequently Asked", "Questions"],
+    faqs: [
+      {
+        question: "Where is MyWay Restaurant in Buea?",
+        answer: "MyWay is in the Lacave Building at UB Junction, in Molyko, Buea, close to the University of Buea.",
+      },
+      {
+        question: "What are MyWay’s opening hours?",
+        answer: "MyWay is open Tuesday to Sunday from noon to midnight, and closed on Mondays.",
+        showHours: true,
+      },
+      {
+        question: "What food does MyWay serve?",
+        answer:
+          "Cameroonian dishes such as ndolé, poulet DG and catfish ndomba, along with pizza, burgers, pasta, grilled meat and fish, cakes and desserts. The bar serves fresh juice, cocktails, beer and wine.",
+      },
+      {
+        question: "How much does a meal cost?",
+        answer:
+          "Most main dishes cost between 3,500 and 7,500 FCFA. Burgers start at 1,500 FCFA and small pizzas at 5,000 FCFA. The menu page lists every price.",
+      },
+      {
+        question: "Do I need to book a table?",
+        answer:
+          "We recommend it, especially for groups. You can book on this website for up to 20 guests, and we confirm by email. For a larger group, please call us.",
+      },
+      {
+        question: "Can I celebrate a birthday or an event at MyWay?",
+        answer:
+          "Yes. We host birthdays and other celebrations, and we bake birthday cakes from 10,000 FCFA. Contact us in advance so we can prepare the cake and the table.",
+      },
+      {
+        question: "Can I order takeaway or delivery?",
+        answer:
+          "Yes. Send us your order on WhatsApp with the green button on this page, and we will arrange pick-up or delivery with you.",
+      },
+    ],
+  },
+  fr: {
+    label: "Bon à savoir",
+    title: ["Questions", "fréquentes"],
+    faqs: [
+      {
+        question: "Où se trouve le restaurant MyWay à Buea ?",
+        answer:
+          "MyWay se trouve dans l’immeuble Lacave, à UB Junction, à Molyko, Buea, près de l’Université de Buea.",
+      },
+      {
+        question: "Quels sont les horaires de MyWay ?",
+        answer: "MyWay est ouvert du mardi au dimanche, de midi à minuit, et fermé le lundi.",
+        showHours: true,
+      },
+      {
+        question: "Que mange-t-on chez MyWay ?",
+        answer:
+          "Des plats camerounais comme le ndolè, le poulet DG et le ndomba de mâchoiron, mais aussi des pizzas, des burgers, des pâtes, des viandes et poissons grillés, des gâteaux et des desserts. Le bar sert des jus frais, des cocktails, des bières et des vins.",
+      },
+      {
+        question: "Combien coûte un repas ?",
+        answer:
+          "La plupart des plats coûtent entre 3 500 et 7 500 FCFA. Les burgers commencent à 1 500 FCFA et les petites pizzas à 5 000 FCFA. Tous les prix sont sur la page du menu.",
+      },
+      {
+        question: "Faut-il réserver une table ?",
+        answer:
+          "Nous le recommandons, surtout pour les groupes. Vous pouvez réserver sur ce site jusqu’à 20 personnes, et nous confirmons par e-mail. Pour un groupe plus grand, appelez-nous.",
+      },
+      {
+        question: "Peut-on fêter un anniversaire ou un événement chez MyWay ?",
+        answer:
+          "Oui. Nous accueillons les anniversaires et autres fêtes, et nous préparons des gâteaux d’anniversaire à partir de 10 000 FCFA. Contactez-nous à l’avance pour que tout soit prêt.",
+      },
+      {
+        question: "Peut-on commander à emporter ou en livraison ?",
+        answer:
+          "Oui. Envoyez-nous votre commande sur WhatsApp avec le bouton vert de cette page, et nous organiserons le retrait ou la livraison avec vous.",
+      },
+    ],
+  },
+});
 
-        <div className="space-y-2 mt-2">
-          <h4 className="text-gold-400 font-bold text-sm tracking-wide flex items-center gap-2">
-            Most recommended traditional / indigenous-style picks
-          </h4>
-          <ul className="space-y-2 pl-4 border-l border-gold-500/20">
-            <li className="leading-relaxed">
-              <strong className="text-white">
-                Grilled fish (often with local sides):
-              </strong>{" "}
-              This is a common crowd-pleaser at spots like MyWay Restaurant
-              Buea, especially if you want something distinctly “Cameroon” while
-              still broadly approachable.
-            </li>
-            <li className="leading-relaxed">
-              <strong className="text-white">Seafood-forward dishes:</strong>{" "}
-              Their offering is known to include seafood + indigenous options,
-              so if you like coastal flavors, ask what the “chef’s special” is
-              that day at MyWay Restaurant Buea.
-            </li>
-          </ul>
-        </div>
+interface FAQ {
+  question: string;
+  answer: string;
+  showHours?: boolean;
+}
 
-        <div className="space-y-2 mt-4">
-          <h4 className="text-gold-400 font-bold text-sm tracking-wide flex items-center gap-2">
-            Most recommended continental / international picks
-          </h4>
-          <ul className="space-y-2 pl-4 border-l border-gold-500/20">
-            <li className="leading-relaxed">
-              <strong className="text-white">Pizza:</strong> Multiple guests
-              specifically mention going to MyWay Restaurant Buea for pizza
-              (it’s one of their best-known items).
-            </li>
-            <li className="leading-relaxed">
-              <strong className="text-white">Lamb chops:</strong> This is the
-              single most explicitly “must-try” dish called out in customer
-              feedback, someone even said the lamb chops at MyWay Restaurant
-              Buea were the best they’d had so far.
-            </li>
-          </ul>
-        </div>
-      </div>
-    ),
-  },
-  {
-    question:
-      "What is the typical price range for main courses and meals at MyWay Restaurant Buea?",
-    answer:
-      "Based on user reports, MyWay Restaurant Buea is generally considered affordable for the quality. Main courses typically fall in the range of 3,000 to 7,000 FCFA, with combo meals and special dishes sometimes going slightly higher. This makes it a mid-range spot, not the cheapest eats in Buea, but very reasonable for dinner, especially for visitors or locals treating themselves.",
-  },
-  {
-    question:
-      "What are the daily opening and closing times for MyWay Restaurant Buea, including weekends?",
-    answer: (
-      <div className="space-y-3 text-neutral-400 text-sm md:text-base">
-        <p>
-          Here are the daily opening/closing times for MyWay Restaurant Buea,
-          including weekends:
-        </p>
-        <div className="mt-3 max-w-xs border border-gold-500/20 bg-neutral-950/40 rounded-xl p-4">
-          <div className="flex items-center gap-2 text-gold-400 font-bold mb-3 border-b border-gold-500/10 pb-2">
-            Hours of Operation
-          </div>
-          <div className="space-y-2 font-mono text-sm">
-            {OPENING_HOURS.map((day, index) => (
-              <div
-                key={day.day}
-                className={`flex justify-between ${index > 0 ? "border-t border-neutral-900 pt-1.5" : ""}`}
-              >
-                <span className={day.open ? "text-neutral-300" : "text-rose-400"}>
-                  {day.day}
-                </span>
-                <span className={`font-bold ${day.open ? "text-white" : "text-rose-400"}`}>
-                  {formatHours(day)}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    ),
-  },
-  {
-    question:
-      "Does MyWay Restaurant Buea offer any discounts, Wi‑Fi, or seating arrangements that cater to University of Buea students?",
-    answer:
-      "Wi-Fi: Yes, reviews specifically mention fast/free Wi‑Fi, and one review notes staff helped a guest scan for the Wi‑Fi access.",
-  },
-  {
-    question:
-      "Can MyWay Restaurant Buea accommodate large groups or private events, and what is the reservation policy?",
-    answer: (
-      <div className="space-y-4 text-neutral-400 text-sm md:text-base">
-        <div className="space-y-2">
-          <h4 className="text-gold-400 font-bold text-sm tracking-wide flex items-center gap-2">
-            Large Groups & Private Events
-          </h4>
-          <p className="leading-relaxed">
-            For MyWay Restaurant Buea, the available info strongly suggests they
-            can handle groups and celebrations:
-          </p>
-          <ul className="space-y-2 pl-4 border-l border-gold-500/20">
-            <li className="leading-relaxed">
-              It’s listed as reservable, and at least one guest review mentions
-              staff asking whether they had a reservation on arrival, both are
-              good signs for organized group dining.
-            </li>
-            <li className="leading-relaxed">
-              Reviews also mention birthdays being celebrated there, which
-              typically indicates they’re open to small private celebrations and
-              may be able to support larger group setups depending on size and
-              timing.
-            </li>
-          </ul>
-        </div>
+interface FAQCopy {
+  label: string;
+  title: string[];
+  faqs: FAQ[];
+}
 
-        <div className="space-y-2 mt-4">
-          <h4 className="text-gold-400 font-bold text-sm tracking-wide flex items-center gap-2">
-            Reservation Policy
-          </h4>
-          <ul className="space-y-2 pl-4 border-l border-gold-500/20">
-            <li className="leading-relaxed">
-              <strong className="text-white">
-                Reservations are supported:
-              </strong>{" "}
-              The restaurant is explicitly marked as reservable.
-            </li>
-            <li className="leading-relaxed">
-              <strong className="text-white">Walk-ins vs. Booking:</strong>{" "}
-              While walk-ins may still be possible, staff do ask about
-              reservations upon arrival (per customer reviews), so reserving in
-              advance is highly advisable, especially for groups.
-            </li>
-          </ul>
+function HoursTable() {
+  const lang = useLang();
+  return (
+    <div className="mt-4 max-w-xs space-y-2 rounded-xl border border-gold-500/20 bg-neutral-950/40 p-4 font-mono text-sm">
+      {OPENING_HOURS.map((day, index) => (
+        <div
+          key={day.day}
+          className={`flex justify-between ${index > 0 ? "border-t border-neutral-900 pt-1.5" : ""}`}
+        >
+          <span className={day.open ? "text-neutral-300" : "text-rose-400"}>{dayName(day.day, lang)}</span>
+          <span className={`font-bold ${day.open ? "text-white" : "text-rose-400"}`}>{formatHours(day, lang)}</span>
         </div>
-      </div>
-    ),
-  },
-];
+      ))}
+    </div>
+  );
+}
 
 interface FAQItemProps {
-  faq: { question: string; answer: React.ReactNode };
+  faq: FAQ;
   isOpen: boolean;
   onToggle: () => void;
   index: number;
@@ -178,6 +142,7 @@ const FAQItem = ({ faq, isOpen, onToggle, index }: FAQItemProps) => {
     >
       <button
         onClick={onToggle}
+        aria-expanded={isOpen}
         className="w-full flex items-center justify-between text-left group"
       >
         <h3
@@ -211,7 +176,8 @@ const FAQItem = ({ faq, isOpen, onToggle, index }: FAQItemProps) => {
       >
         <div className="overflow-hidden">
           <div className="text-neutral-400 leading-relaxed max-w-3xl pr-8">
-            {faq.answer}
+            <p>{faq.answer}</p>
+            {faq.showHours && <HoursTable />}
           </div>
         </div>
       </div>
@@ -220,6 +186,7 @@ const FAQItem = ({ faq, isOpen, onToggle, index }: FAQItemProps) => {
 };
 
 export function FAQSection() {
+  const t = useCopy(COPY);
   const [openIndex, setOpenIndex] = useState<number | null>(0);
   const containerRef = useRef<HTMLElement>(null);
 
@@ -276,12 +243,12 @@ export function FAQSection() {
       <div className="max-w-4xl mx-auto px-6 relative z-10">
         <div className="text-center mb-16">
           <p className="faq-title-elem text-gold-500 font-bold tracking-widest text-sm uppercase mb-4">
-            Curious Minds
+            {t.label}
           </p>
           <h2 className="faq-title-elem text-3xl md:text-5xl font-black text-white uppercase tracking-wider mb-6">
-            Frequently Asked{" "}
+            {t.title[0]}{" "}
             <span className="text-gold-500 italic font-serif lowercase">
-              Questions
+              {t.title[1]}
             </span>
           </h2>
           <div className="faq-title-elem">
@@ -290,7 +257,7 @@ export function FAQSection() {
         </div>
 
         <div className="faq-list mt-12">
-          {faqs.map((faq, index) => (
+          {t.faqs.map((faq, index) => (
             <FAQItem
               key={index}
               index={index}

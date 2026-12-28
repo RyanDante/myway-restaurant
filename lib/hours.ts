@@ -1,3 +1,5 @@
+import type { Lang } from "./i18n";
+
 /** The restaurant's local time. Cameroon has no daylight saving. */
 const TIME_ZONE = "Africa/Douala";
 
@@ -24,8 +26,25 @@ function to12Hour(time: string): string {
   return `${hours % 12 || 12}:${String(minutes).padStart(2, "0")} ${hours < 12 ? "AM" : "PM"}`;
 }
 
-export function formatHours({ open, close }: DayHours): string {
-  return open && close ? `${to12Hour(open)} - ${to12Hour(close)}` : "Closed";
+const FRENCH_DAYS = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
+
+export const dayName = (day: string, lang: Lang): string =>
+  lang === "fr" ? FRENCH_DAYS[OPENING_HOURS.findIndex((entry) => entry.day === day)] : day;
+
+const toFrenchHour = (time: string) => (time === "00:00" ? "minuit" : time.replace(/^0/, "").replace(":", " h "));
+
+export function formatHours({ open, close }: Pick<DayHours, "open" | "close">, lang: Lang = "en"): string {
+  if (!open || !close) return lang === "fr" ? "Fermé" : "Closed";
+  return lang === "fr"
+    ? `${toFrenchHour(open)} - ${toFrenchHour(close)}`
+    : `${to12Hour(open)} - ${to12Hour(close)}`;
+}
+
+/** A booking time such as "7:30 PM", as French speakers write it. Bookings are always saved in English. */
+export function formatSlot(slot: string, lang: Lang): string {
+  const [, hours, minutes, period] = slot.match(/^(\d+):(\d+) (AM|PM)$/) ?? [];
+  if (lang === "en" || !hours) return slot;
+  return `${(Number(hours) % 12) + (period === "PM" ? 12 : 0)} h ${minutes}`;
 }
 
 /** Consecutive days with the same hours, starting from Monday. */
@@ -42,6 +61,13 @@ export const HOURS_SUMMARY = [...OPENING_HOURS.slice(1), OPENING_HOURS[0]].reduc
   }
   return groups;
 }, []);
+
+/** The opening hours in a few lines, ready to show. */
+export const hoursLines = (lang: Lang) =>
+  HOURS_SUMMARY.map(({ days, open, close }) => {
+    const names = [days[0], ...days.slice(1).slice(-1)].map((day) => dayName(day, lang));
+    return { key: days[0], label: names.join(" - "), hours: formatHours({ open, close }, lang) };
+  });
 
 /** The date (YYYY-MM-DD) and minutes since midnight at the restaurant. */
 export function restaurantNow(now = new Date()): { date: string; minutes: number } {
@@ -72,9 +98,10 @@ function parseDate(date: string): Date | null {
 }
 
 /** "2027-01-20" becomes "Wednesday, 20 January 2027". Anything else is returned unchanged. */
-export function formatBookingDate(date: string): string {
+export function formatBookingDate(date: string, lang: Lang = "en"): string {
   const parsed = parseDate(date);
   if (!parsed) return date;
+  if (lang === "fr") return parsed.toLocaleDateString("fr-FR", { dateStyle: "full", timeZone: "UTC" });
   const month = parsed.toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
   return `${OPENING_HOURS[parsed.getUTCDay()].day}, ${parsed.getUTCDate()} ${month} ${parsed.getUTCFullYear()}`;
 }

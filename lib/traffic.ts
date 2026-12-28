@@ -1,4 +1,5 @@
 import "server-only";
+import { barePath } from "./i18n";
 import { trafficPeriod, type Share, type Traffic } from "./visitors";
 
 const API = "https://api.vercel.com/v1/query/web-analytics/visits/aggregate";
@@ -53,6 +54,18 @@ async function shares(token: string, since: number, until: number, by: Dimension
   }
 }
 
+/** Views per page, most viewed first. The French and English versions count together. */
+function addUp(rows: Row[]) {
+  const views = new Map<string, number>();
+  for (const { requestPath, pageviews } of rows) {
+    // Vercel adds up the pages past its limit in a row called "Others"
+    if (!requestPath?.startsWith("/")) continue;
+    const path = barePath(requestPath);
+    views.set(path, (views.get(path) ?? 0) + pageviews);
+  }
+  return [...views].map(([path, total]) => ({ path, views: total })).sort((a, b) => b.views - a.views);
+}
+
 /** Page views from Vercel Web Analytics, or null when no access token is set. Throws when Vercel fails. */
 export async function readTraffic(now = Date.now()): Promise<Traffic | null> {
   const token = process.env.VERCEL_ANALYTICS_TOKEN?.trim();
@@ -71,11 +84,7 @@ export async function readTraffic(now = Date.now()): Promise<Traffic | null> {
   const traffic: Traffic = {
     hours: hours.map(({ timestamp, pageviews }) => ({ at: Date.parse(timestamp!), views: pageviews })),
     previousTotal: previous.reduce((total, { pageviews }) => total + pageviews, 0),
-    pages: pages
-      // Vercel adds up the pages past its limit in a row called "Others"
-      .filter(({ requestPath }) => requestPath?.startsWith("/"))
-      .map(({ requestPath, pageviews }) => ({ path: requestPath!, views: pageviews }))
-      .sort((a, b) => b.views - a.views),
+    pages: addUp(pages),
     countries,
     sources,
     devices,

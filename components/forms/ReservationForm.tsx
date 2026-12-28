@@ -3,14 +3,95 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { RESERVATION_SLOTS, FALLBACK_MENU, RESTAURANT_INFO, type MenuItem } from "@/lib/constants";
-import { dateError, formatBookingDate, restaurantNow, slotHasPassed } from "@/lib/hours";
-import { formatPrice } from "@/lib/utils";
+import { dateError, formatBookingDate, formatSlot, restaurantNow, slotHasPassed } from "@/lib/hours";
+import { dishPrice, formatPrice } from "@/lib/utils";
 import { useSiteSettings } from "@/components/SiteSettingsProvider";
 import { SuccessDialog } from "@/components/ui/SuccessDialog";
+import { useCopy, useLang, useLocalePath } from "@/components/use-lang";
+import { DRINK_CATEGORIES } from "@/lib/categories";
+import { errorText } from "@/lib/french-errors";
+import { defineCopy } from "@/lib/i18n";
 import { reservationSchema, type ReservationInput } from "@/lib/validations";
 import { useSearchParams } from "next/navigation";
 import { Utensils, GlassWater, Receipt, ChevronDown } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+
+const COPY = defineCopy({
+  en: {
+    title: "Table Reservation & Pre-ordering",
+    closed: "We are not taking online bookings at the moment. Please call",
+    name: "Full Name",
+    namePlaceholder: "John Doe",
+    email: "Email Address",
+    phone: "Phone Number",
+    guests: "Guests Count",
+    date: "Date",
+    time: "Time Slot",
+    preorder: "Pre-order Options",
+    none: "No Pre-order",
+    same: "Same for all",
+    different: "Custom Choices",
+    selectItem: "Select Food / Drink item",
+    soldOut: "sold out",
+    customize: "Customize Guest Selections",
+    guest: "Guest",
+    food: "Food",
+    drink: "Drink",
+    selectFood: "{t.selectFood}",
+    selectDrink: "{t.selectDrink}",
+    receipt: "Pre-order Receipt",
+    total: "Grand Total",
+    requests: "Special Requests (Optional)",
+    requestsPlaceholder: "E.g., vegetarian diet, window table, anniversary celebrations...",
+    sending: "Sending...",
+    submit: "Request Reservation",
+    badge: "Table requested",
+    received: "Request Received",
+    thanks: "Thank you",
+    pending: "Your table is not confirmed yet: our team will check it and email",
+    viewMenu: "View Menu",
+    dateRow: "Date",
+    timeRow: "Time",
+    guestsRow: "Guests",
+  },
+  fr: {
+    title: "Réservation et précommande",
+    closed: "Nous ne prenons pas de réservations en ligne pour le moment. Appelez le",
+    name: "Nom complet",
+    namePlaceholder: "Jean Dupont",
+    email: "Adresse e-mail",
+    phone: "Téléphone",
+    guests: "Convives",
+    date: "Date",
+    time: "Heure",
+    preorder: "Précommande",
+    none: "Sans précommande",
+    same: "Même plat pour tous",
+    different: "Au choix",
+    selectItem: "Choisissez un plat ou une boisson",
+    soldOut: "épuisé",
+    customize: "Le choix de chaque convive",
+    guest: "Convive",
+    food: "Plat",
+    drink: "Boisson",
+    selectFood: "-- Choisir un plat --",
+    selectDrink: "-- Choisir une boisson --",
+    receipt: "Votre précommande",
+    total: "Total",
+    requests: "Demandes particulières (facultatif)",
+    requestsPlaceholder: "Ex. : repas végétarien, table près de la fenêtre, anniversaire...",
+    sending: "Envoi en cours...",
+    submit: "Demander une réservation",
+    badge: "Table demandée",
+    received: "Demande reçue",
+    thanks: "Merci",
+    pending: "Votre table n’est pas encore confirmée : notre équipe vérifie et vous écrira à",
+    viewMenu: "Voir le menu",
+    dateRow: "Date",
+    timeRow: "Heure",
+    guestsRow: "Convives",
+  },
+});
 
 interface GuestOrder {
   foodId: string;
@@ -18,6 +99,10 @@ interface GuestOrder {
 }
 
 export function ReservationForm() {
+  const t = useCopy(COPY);
+  const lang = useLang();
+  const href = useLocalePath();
+  const nameOf = (item: MenuItem) => (lang === "fr" ? item.nameFr || item.nameEn : item.nameEn);
   const searchParams = useSearchParams();
   const { bookingsOpen } = useSiteSettings();
   // Set when the visitor came from a dish on the menu page
@@ -68,8 +153,8 @@ export function ReservationForm() {
   const isSoldOut = (item: MenuItem) => soldOutIds.includes(item.id);
 
   // Categorize menu items for dropdown lists
-  const foodItems = FALLBACK_MENU.filter((item) => item.category !== "drinks");
-  const drinkItems = FALLBACK_MENU.filter((item) => item.category === "drinks");
+  const foodItems = FALLBACK_MENU.filter((item) => !DRINK_CATEGORIES.includes(item.category));
+  const drinkItems = FALLBACK_MENU.filter((item) => DRINK_CATEGORIES.includes(item.category));
 
   // Only the guests still in the party: lowering the count drops the extra choices
   const activeGuestOrders = Object.fromEntries(
@@ -187,7 +272,7 @@ export function ReservationForm() {
         const errData = await response.json().catch(() => null);
         throw new Error(
           errData?.error ||
-            "Sorry, we could not save your booking. Please call +237 6 51 37 18 00 to reserve your table.",
+            "Sorry, we could not save your booking. Please call +237 676 61 48 93 to reserve your table.",
         );
       }
 
@@ -209,7 +294,7 @@ export function ReservationForm() {
 
       // Clear preorder param from browser URL after successful booking
       if (typeof window !== "undefined") {
-        window.history.replaceState(null, "", "/reservations");
+        window.history.replaceState(null, "", window.location.pathname);
       }
     } catch (err) {
       // fetch throws a TypeError when the network fails
@@ -228,12 +313,12 @@ export function ReservationForm() {
   return (
     <div className="max-w-2xl mx-auto bg-neutral-900 border border-neutral-800 p-8 rounded-2xl shadow-2xl relative">
       <h3 className="text-xl font-bold tracking-wider text-center text-gold-500 mb-8 uppercase font-serif">
-        Table Reservation & Pre-ordering
+        {t.title}
       </h3>
 
       {!bookingsOpen && (
         <p className="mb-6 p-4 bg-gold-500/10 border border-gold-500/30 text-gold-300 rounded-xl text-sm text-center">
-          We are not taking online bookings at the moment. Please call{" "}
+          {t.closed}{" "}
           {RESTAURANT_INFO.phone}.
         </p>
       )}
@@ -250,7 +335,7 @@ export function ReservationForm() {
             htmlFor="name"
             className="block text-xs font-bold uppercase tracking-widest text-neutral-400 mb-1.5"
           >
-            Full Name
+            {t.name}
           </label>
           <input
             type="text"
@@ -259,11 +344,11 @@ export function ReservationForm() {
             value={formData.name}
             onChange={handleChange}
             className="w-full bg-black/50 border border-neutral-800 focus:border-gold-500/50 text-white rounded-lg px-4 py-2.5 outline-none transition-colors text-sm"
-            placeholder="John Doe"
+            placeholder={t.namePlaceholder}
             required
           />
           {errors.name && (
-            <p className="text-xs text-rose-400 mt-1">{errors.name}</p>
+            <p className="text-xs text-rose-400 mt-1">{errorText(errors.name, lang)}</p>
           )}
         </div>
 
@@ -274,7 +359,7 @@ export function ReservationForm() {
               htmlFor="email"
               className="block text-xs font-bold uppercase tracking-widest text-neutral-400 mb-1.5"
             >
-              Email Address
+              {t.email}
             </label>
             <input
               type="email"
@@ -287,7 +372,7 @@ export function ReservationForm() {
               required
             />
             {errors.email && (
-              <p className="text-xs text-rose-400 mt-1">{errors.email}</p>
+              <p className="text-xs text-rose-400 mt-1">{errorText(errors.email, lang)}</p>
             )}
           </div>
 
@@ -296,7 +381,7 @@ export function ReservationForm() {
               htmlFor="phone"
               className="block text-xs font-bold uppercase tracking-widest text-neutral-400 mb-1.5"
             >
-              Phone Number
+              {t.phone}
             </label>
             <div className="relative flex items-center">
               <span className="absolute left-4 text-sm font-semibold text-neutral-400 select-none border-r border-neutral-800 pr-3 mr-2">
@@ -316,7 +401,7 @@ export function ReservationForm() {
               />
             </div>
             {errors.phone && (
-              <p className="text-xs text-rose-400 mt-1">{errors.phone}</p>
+              <p className="text-xs text-rose-400 mt-1">{errorText(errors.phone, lang)}</p>
             )}
           </div>
         </div>
@@ -328,7 +413,7 @@ export function ReservationForm() {
               htmlFor="guests"
               className="block text-xs font-bold uppercase tracking-widest text-neutral-400 mb-1.5"
             >
-              Guests Count
+              {t.guests}
             </label>
             <input
               type="number"
@@ -342,7 +427,7 @@ export function ReservationForm() {
               required
             />
             {errors.guests && (
-              <p className="text-xs text-rose-400 mt-1">{errors.guests}</p>
+              <p className="text-xs text-rose-400 mt-1">{errorText(errors.guests, lang)}</p>
             )}
           </div>
 
@@ -351,7 +436,7 @@ export function ReservationForm() {
               htmlFor="date"
               className="block text-xs font-bold uppercase tracking-widest text-neutral-400 mb-1.5"
             >
-              Date
+              {t.date}
             </label>
             <input
               type="date"
@@ -364,7 +449,7 @@ export function ReservationForm() {
               required
             />
             {errors.date && (
-              <p className="text-xs text-rose-400 mt-1">{errors.date}</p>
+              <p className="text-xs text-rose-400 mt-1">{errorText(errors.date, lang)}</p>
             )}
           </div>
 
@@ -373,7 +458,7 @@ export function ReservationForm() {
               htmlFor="time"
               className="block text-xs font-bold uppercase tracking-widest text-neutral-400 mb-1.5"
             >
-              Time Slot
+              {t.time}
             </label>
             <div className="relative">
               <select
@@ -390,14 +475,14 @@ export function ReservationForm() {
                     value={slot}
                     disabled={!!formData.date && slotHasPassed(formData.date, slot)}
                   >
-                    {slot}
+                    {formatSlot(slot, lang)}
                   </option>
                 ))}
               </select>
               <ChevronDown className="absolute right-3.5 top-3.5 w-4 h-4 text-neutral-600 pointer-events-none" />
             </div>
             {errors.time && (
-              <p className="text-xs text-rose-400 mt-1">{errors.time}</p>
+              <p className="text-xs text-rose-400 mt-1">{errorText(errors.time, lang)}</p>
             )}
           </div>
         </div>
@@ -405,9 +490,9 @@ export function ReservationForm() {
         {/* Pre-order selection toggle buttons */}
         <div className="border-t border-neutral-800/80 pt-6">
           <label className="block text-xs font-bold uppercase tracking-widest text-neutral-400 mb-3">
-            Pre-order Options
+            {t.preorder}
           </label>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {(["none", "same", "different"] as const).map((type) => (
               <button
                 key={type}
@@ -419,9 +504,7 @@ export function ReservationForm() {
                     : "bg-black/50 border-neutral-800 text-neutral-400 hover:border-neutral-700 hover:text-white"
                 }`}
               >
-                {type === "none" && "No Pre-order"}
-                {type === "same" && "Same for all"}
-                {type === "different" && "Custom Choices"}
+                {t[type]}
               </button>
             ))}
           </div>
@@ -442,7 +525,7 @@ export function ReservationForm() {
                 htmlFor="preorderedFood"
                 className="block text-xs font-bold uppercase tracking-widest text-neutral-400 mb-1"
               >
-                Select Food / Drink item
+                {t.selectItem}
               </label>
               <div className="relative">
                 <select
@@ -455,7 +538,7 @@ export function ReservationForm() {
                 >
                   {FALLBACK_MENU.map((item) => (
                     <option key={item.id} value={item.id} disabled={isSoldOut(item)}>
-                      {item.nameEn} ({isSoldOut(item) ? "sold out" : formatPrice(item.price)})
+                      {nameOf(item)} ({isSoldOut(item) ? t.soldOut : dishPrice(item.price, lang)})
                     </option>
                   ))}
                 </select>
@@ -474,24 +557,24 @@ export function ReservationForm() {
               className="overflow-hidden space-y-4"
             >
               <label className="block text-xs font-bold uppercase tracking-widest text-neutral-400 mb-1.5">
-                Customize Guest Selections
+                {t.customize}
               </label>
 
               {/* Dynamic spreadsheet-like table grid */}
               <div className="border border-neutral-800 rounded-xl overflow-hidden bg-black/30">
-                <table className="w-full text-left border-collapse text-xs">
-                  <thead>
+                <table className="block w-full text-left border-collapse text-xs sm:table sm:table-fixed">
+                  <thead className="sr-only sm:not-sr-only sm:table-header-group">
                     <tr className="bg-black/80 border-b border-neutral-800 text-neutral-500 font-bold uppercase tracking-wider text-[10px]">
-                      <th className="p-4 w-1/4">Guest</th>
-                      <th className="p-4 w-3/8 flex items-center gap-1.5">
-                        <Utensils className="w-3.5 h-3.5" /> Food
+                      <th className="p-4 w-1/4">{t.guest}</th>
+                      <th className="p-4 w-3/8">
+                        <Utensils className="mr-1.5 inline w-3.5 h-3.5" /> {t.food}
                       </th>
-                      <th className="p-4 w-3/8 flex items-center gap-1.5">
-                        <GlassWater className="w-3.5 h-3.5" /> Drink
+                      <th className="p-4 w-3/8">
+                        <GlassWater className="mr-1.5 inline w-3.5 h-3.5" /> {t.drink}
                       </th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody className="block sm:table-row-group">
                     {Array.from({ length: formData.guests }).map((_, idx) => {
                       const guestIdx = idx + 1;
                       const order = guestOrders[guestIdx] || {
@@ -501,14 +584,15 @@ export function ReservationForm() {
                       return (
                         <tr
                           key={guestIdx}
-                          className="border-b border-neutral-800/60 hover:bg-neutral-900/10 transition-colors"
+                          className="grid gap-3 p-4 border-b border-neutral-800/60 hover:bg-neutral-900/10 transition-colors sm:table-row sm:p-0"
                         >
-                          <td className="p-4 font-bold text-neutral-300">
-                            Guest {guestIdx}
+                          <td className="sm:p-4 font-bold text-neutral-300">
+                            {t.guest} {guestIdx}
                           </td>
-                          <td className="p-4">
+                          <td className="sm:p-4">
                             <div className="relative">
                               <select
+                                aria-label={`${t.guest} ${guestIdx}: ${t.food}`}
                                 value={order.foodId}
                                 onChange={(e) =>
                                   handleGuestOrderChange(
@@ -519,19 +603,20 @@ export function ReservationForm() {
                                 }
                                 className="w-full bg-neutral-950/80 border border-neutral-850 text-neutral-200 rounded px-2.5 py-1.5 outline-none text-xs appearance-none cursor-pointer"
                               >
-                                <option value="">-- Select Food --</option>
+                                <option value="">{t.selectFood}</option>
                                 {foodItems.map((item) => (
                                   <option key={item.id} value={item.id} disabled={isSoldOut(item)}>
-                                    {item.nameEn} ({isSoldOut(item) ? "sold out" : formatPrice(item.price)})
+                                    {nameOf(item)} ({isSoldOut(item) ? t.soldOut : dishPrice(item.price, lang)})
                                   </option>
                                 ))}
                               </select>
                               <ChevronDown className="absolute right-2 top-2.5 w-3.5 h-3.5 text-neutral-600 pointer-events-none" />
                             </div>
                           </td>
-                          <td className="p-4">
+                          <td className="sm:p-4">
                             <div className="relative">
                               <select
+                                aria-label={`${t.guest} ${guestIdx}: ${t.drink}`}
                                 value={order.drinkId}
                                 onChange={(e) =>
                                   handleGuestOrderChange(
@@ -542,10 +627,10 @@ export function ReservationForm() {
                                 }
                                 className="w-full bg-neutral-950/80 border border-neutral-850 text-neutral-200 rounded px-2.5 py-1.5 outline-none text-xs appearance-none cursor-pointer"
                               >
-                                <option value="">-- Select Drink --</option>
+                                <option value="">{t.selectDrink}</option>
                                 {drinkItems.map((item) => (
                                   <option key={item.id} value={item.id} disabled={isSoldOut(item)}>
-                                    {item.nameEn} ({isSoldOut(item) ? "sold out" : formatPrice(item.price)})
+                                    {nameOf(item)} ({isSoldOut(item) ? t.soldOut : dishPrice(item.price, lang)})
                                   </option>
                                 ))}
                               </select>
@@ -577,8 +662,7 @@ export function ReservationForm() {
               {/* Receipt title */}
               <div className="flex items-center justify-between text-neutral-500 uppercase tracking-widest text-[10px] border-b border-neutral-800 pb-3 mb-4 font-sans font-bold">
                 <span className="flex items-center gap-1.5">
-                  <Receipt className="w-4 h-4 text-gold-500" /> Pre-order
-                  Receipt
+                  <Receipt className="w-4 h-4 text-gold-500" /> {t.receipt}
                 </span>
                 <span>MyWay Restaurant</span>
               </div>
@@ -593,11 +677,11 @@ export function ReservationForm() {
                       return match ? (
                         <div className="flex justify-between items-baseline gap-4">
                           <span className="text-neutral-350">
-                            {match.nameEn} (x{formData.guests})
+                            {nameOf(match)} (x{formData.guests})
                           </span>
                           <div className="border-b border-dotted border-neutral-850 grow h-px" />
                           <span className="text-white font-mono">
-                            {formatPrice(match.price * formData.guests)}
+                            {formatPrice(match.price * formData.guests, lang)}
                           </span>
                         </div>
                       ) : null;
@@ -614,27 +698,27 @@ export function ReservationForm() {
                       return (
                         <div key={guestKey} className="space-y-1">
                           <div className="text-[10px] text-gold-500 font-bold uppercase tracking-wider">
-                            Guest {guestKey}
+                            {t.guest} {guestKey}
                           </div>
                           {food && (
                             <div className="flex justify-between items-baseline gap-4 pl-3">
                               <span className="text-neutral-300 text-xs">
-                                {food.nameEn}
+                                {nameOf(food)}
                               </span>
                               <div className="border-b border-dotted border-neutral-850 grow h-px" />
                               <span className="text-neutral-400 font-mono text-xs">
-                                {formatPrice(food.price)}
+                                {formatPrice(food.price, lang)}
                               </span>
                             </div>
                           )}
                           {drink && (
                             <div className="flex justify-between items-baseline gap-4 pl-3">
                               <span className="text-neutral-300 text-xs">
-                                {drink.nameEn}
+                                {nameOf(drink)}
                               </span>
                               <div className="border-b border-dotted border-neutral-850 grow h-px" />
                               <span className="text-neutral-400 font-mono text-xs">
-                                {formatPrice(drink.price)}
+                                {formatPrice(drink.price, lang)}
                               </span>
                             </div>
                           )}
@@ -646,10 +730,10 @@ export function ReservationForm() {
               {/* Grand Total */}
               <div className="border-t border-double border-gold-500/30 mt-6 pt-4 flex justify-between items-center">
                 <span className="font-serif italic text-neutral-300 text-base">
-                  Grand Total
+                  {t.total}
                 </span>
                 <span className="text-gold-500 text-xl font-bold font-mono tracking-wide">
-                  {formatPrice(totalCost)}
+                  {formatPrice(totalCost, lang)}
                 </span>
               </div>
             </motion.div>
@@ -662,7 +746,7 @@ export function ReservationForm() {
             htmlFor="specialRequests"
             className="block text-xs font-bold uppercase tracking-widest text-neutral-400 mb-1.5"
           >
-            Special Requests (Optional)
+            {t.requests}
           </label>
           <textarea
             id="specialRequests"
@@ -671,7 +755,7 @@ export function ReservationForm() {
             value={formData.specialRequests}
             onChange={handleChange}
             className="w-full bg-black/50 border border-neutral-800 focus:border-gold-500/50 text-white rounded-lg px-4 py-2.5 outline-none transition-colors text-sm resize-none"
-            placeholder="E.g., vegetarian diet, window table, anniversary celebrations..."
+            placeholder={t.requestsPlaceholder}
           />
         </div>
 
@@ -681,7 +765,7 @@ export function ReservationForm() {
             role="alert"
             className="p-4 bg-rose-950/50 border border-rose-500/30 text-rose-300 rounded-xl text-sm text-center"
           >
-            {errorMessage}
+            {errorText(errorMessage, lang)}
           </p>
         )}
 
@@ -691,37 +775,36 @@ export function ReservationForm() {
           disabled={isSubmitting || !bookingsOpen}
           className="w-full bg-gold-500 hover:bg-gold-600 disabled:bg-neutral-800 disabled:text-neutral-400 disabled:cursor-not-allowed text-black py-3.5 rounded-xl font-bold text-xs tracking-widest uppercase transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] cursor-pointer shadow-lg"
         >
-          {isSubmitting ? "Sending..." : "Request Reservation"}
+          {isSubmitting ? t.sending : t.submit}
         </button>
       </form>
 
       <SuccessDialog
         open={showSuccess}
         onClose={() => setShowSuccess(false)}
-        badge="Table requested"
-        title="Request Received"
+        badge={t.badge}
+        title={t.received}
         description={
           <>
-            Thank you, {sentBooking?.name}. Your table is not confirmed yet: our team will
-            check it and email{" "}
+            {t.thanks}, {sentBooking?.name}. {t.pending}{" "}
             <span className="font-semibold text-white wrap-break-word">{sentBooking?.email}</span>.
           </>
         }
         action={
           <Link
-            href="/menu"
+            href={href("/menu")}
             className="flex-1 rounded-xl border border-neutral-700 py-3.5 text-xs font-bold uppercase tracking-widest text-neutral-200 transition-colors hover:border-gold-500 hover:text-gold-400"
           >
-            View Menu
+            {t.viewMenu}
           </Link>
         }
       >
         {sentBooking && (
           <dl className="divide-y divide-dashed divide-gold-500/20 border-y border-dashed border-gold-500/30 text-left text-sm">
             {[
-              ["Date", formatBookingDate(sentBooking.date)],
-              ["Time", sentBooking.time],
-              ["Guests", sentBooking.guests],
+              [t.dateRow, formatBookingDate(sentBooking.date, lang)],
+              [t.timeRow, formatSlot(sentBooking.time, lang)],
+              [t.guestsRow, sentBooking.guests],
             ].map(([label, value]) => (
               <div key={label} className="flex items-baseline justify-between gap-4 py-2.5">
                 <dt className="text-xs uppercase tracking-widest text-neutral-400">{label}</dt>

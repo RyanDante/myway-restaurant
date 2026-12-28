@@ -90,3 +90,20 @@ body {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* The language change: letters pass through these, from lit gold to gone. See letter-wave.ts */
+::highlight(letters-1) {
+  color: #f4edd4;
+}
+::highlight(letters-2) {
+  color: #d0ba53;
+}
+::highlight(letters-3) {
+  color: rgb(197 168 55 / 0.5);
+}
+::highlight(letters-4) {
+  color: rgb(165 139 41 / 0.2);
+}
+::highlight(letters-gone) {
+  color: transparent;
+}

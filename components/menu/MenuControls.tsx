@@ -1,11 +1,11 @@
 "use client";
 
 import React, { useRef, useEffect } from "react";
-import { useTranslation } from "react-i18next";
+import { useCopy } from "@/components/use-lang";
 import { Search, Grid, List, SlidersHorizontal, X } from "lucide-react";
 import { type MenuItem } from "@/lib/constants";
-import { formatPrice } from "@/lib/utils";
-import "@/lib/i18n";
+import { dishPrice } from "@/lib/utils";
+import { MENU_COPY } from "./copy";
 
 interface MenuControlsProps {
   searchQuery: string;
@@ -32,7 +32,7 @@ export function MenuControls({
   setFilterOpen,
   currentLang,
 }: MenuControlsProps) {
-  const { t } = useTranslation();
+  const t = useCopy(MENU_COPY);
   const searchContainerRef = useRef<HTMLDivElement>(null);
 
   // Click outside to close dropdown suggestions
@@ -53,7 +53,8 @@ export function MenuControls({
         <div className="relative">
           <input
             type="text"
-            placeholder={t("menu.searchPlaceholder")}
+            placeholder={t.searchPlaceholder}
+            aria-label={t.searchPlaceholder}
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value);
@@ -66,6 +67,7 @@ export function MenuControls({
           {searchQuery && (
             <button
               onClick={() => setSearchQuery("")}
+              aria-label={t.clearSearch}
               className="absolute right-3.5 top-2.5 text-neutral-600 hover:text-white cursor-pointer"
             >
               <X className="w-4 h-4" />
@@ -77,7 +79,7 @@ export function MenuControls({
         {showSuggestions && suggestions.length > 0 && (
           <div className="absolute left-0 right-0 mt-2 bg-neutral-950 border border-neutral-900 rounded-lg shadow-[0_10px_30px_rgba(0,0,0,0.8)] z-40 max-h-60 overflow-y-auto">
             <div className="text-[10px] uppercase font-bold text-neutral-500 px-4 py-2 border-b border-neutral-900">
-              {t("menu.suggestionHeader")}
+              {t.suggestionHeader}
             </div>
             {suggestions.map((item) => (
               <button
@@ -89,7 +91,7 @@ export function MenuControls({
                   {currentLang === "en" ? item.nameEn : item.nameFr}
                 </span>
                 <span className="text-gold-500 font-mono text-[10px]">
-                  {formatPrice(item.price)}
+                  {dishPrice(item.price, currentLang)}
                 </span>
               </button>
             ))}
@@ -101,33 +103,34 @@ export function MenuControls({
       <div className="flex items-center border border-neutral-900 rounded-lg overflow-hidden shrink-0">
         <button
           onClick={() => setViewMode("grid")}
-          aria-label={t("menu.gridView")}
+          aria-label={t.gridView}
           className={`flex items-center gap-1 px-3 py-2 text-xs font-semibold uppercase tracking-wider transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer ${
             viewMode === "grid" ? "bg-gold-500 text-black font-bold" : "bg-neutral-950 text-neutral-400 hover:text-white"
           }`}
         >
           <Grid className="w-4 h-4" />
-          <span className="hidden md:inline text-[10px]">{t("menu.gridView")}</span>
+          <span className="hidden md:inline text-[10px]">{t.gridView}</span>
         </button>
         <button
           onClick={() => setViewMode("list")}
-          aria-label={t("menu.listView")}
+          aria-label={t.listView}
           className={`flex items-center gap-1 px-3 py-2 text-xs font-semibold uppercase tracking-wider border-l border-neutral-900 transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer ${
             viewMode === "list" ? "bg-gold-500 text-black font-bold" : "bg-neutral-950 text-neutral-400 hover:text-white"
           }`}
         >
           <List className="w-4 h-4" />
-          <span className="hidden md:inline text-[10px]">{t("menu.listView")}</span>
+          <span className="hidden md:inline text-[10px]">{t.listView}</span>
         </button>
       </div>
 
       {/* Filter trigger button */}
       <button
         onClick={() => setFilterOpen(true)}
+        aria-label={t.filterLabel}
         className="flex items-center gap-2 bg-neutral-950 border border-neutral-900 hover:border-gold-500 hover:text-gold-500 text-xs font-bold px-4 py-2.5 rounded-lg text-neutral-300 transition-all duration-300 hover:scale-105 active:scale-95 shrink-0 cursor-pointer shadow-lg"
       >
         <SlidersHorizontal className="w-4 h-4" />
-        <span className="hidden sm:inline">{t("menu.filterLabel")}</span>
+        <span className="hidden sm:inline">{t.filterLabel}</span>
       </button>
     </div>
   );

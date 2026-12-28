@@ -1,71 +1,16 @@
-import i18n from "i18next";
-import { initReactI18next } from "react-i18next";
+export const LANGS = ["en", "fr"] as const;
+export type Lang = (typeof LANGS)[number];
 
-const resources = {
-  en: {
-    translation: {
-      menu: {
-        title: "Our Culinary Menu",
-        searchPlaceholder: "Search Item By Name, Price Or Description...",
-        gridView: "Grid View",
-        listView: "List View",
-        filterTitle: "Filter Menu",
-        clearFilters: "Clear All",
-        close: "Close",
-        filterLabel: "Filters",
-        priceRange: "Price Range (FCFA)",
-        maxPriceLabel: "Max Price: ",
-        dietaryLabel: "Dietary & Category Tags",
-        vegan: "Vegan",
-        vegetarian: "Vegetarian",
-        glutenFree: "Gluten-Free",
-        seafood: "Seafood",
-        cameroonianClassics: "Cameroonian Classics",
-        noItems: "No menu items match your search filters.",
-        loading: "Loading delicacies...",
-        suggestionHeader: "Suggestions",
-      },
-    },
-  },
-  fr: {
-    translation: {
-      menu: {
-        title: "Notre Menu Culinaire",
-        searchPlaceholder: "Rechercher par nom, prix ou description...",
-        gridView: "Vue Grille",
-        listView: "Vue Liste",
-        filterTitle: "Filtrer le Menu",
-        clearFilters: "Effacer tout",
-        close: "Fermer",
-        filterLabel: "Filtres",
-        priceRange: "Tranche de Prix (FCFA)",
-        maxPriceLabel: "Prix Max: ",
-        dietaryLabel: "Régimes & Catégories",
-        vegan: "Végétalien",
-        vegetarian: "Végétarien",
-        glutenFree: "Sans Gluten",
-        seafood: "Fruits de Mer",
-        cameroonianClassics: "Classiques Camerounais",
-        noItems: "Aucun plat ne correspond à vos filtres.",
-        loading: "Chargement des délices...",
-        suggestionHeader: "Suggestions",
-      },
-    },
-  },
-};
+export const isLang = (value: string): value is Lang => LANGS.includes(value as Lang);
 
-// Initialize i18n only if it hasn't been initialized yet
-if (!i18n.isInitialized) {
-  i18n
-    .use(initReactI18next)
-    .init({
-      resources,
-      lng: "en",
-      fallbackLng: "en",
-      interpolation: {
-        escapeValue: false,
-      },
-    });
-}
+/** English has no prefix, so the addresses people already know keep working. French lives under /fr. */
+export const localePath = (lang: Lang, path: string) =>
+  lang === "en" ? path : path === "/" ? "/fr" : `/fr${path}`;
 
-export default i18n;
+export const langOf = (pathname: string): Lang => (/^\/fr(\/|$)/.test(pathname) ? "fr" : "en");
+
+/** The path without its language. The server also sees English pages as /en/..., because of the rewrite. */
+export const barePath = (pathname: string) => pathname.replace(/^\/(en|fr)(?=\/|$)/, "") || "/";
+
+/** Text in both languages. TypeScript complains when the French is missing something. */
+export const defineCopy = <T>(copy: { en: T; fr: NoInfer<T> }): Record<Lang, T> => copy;

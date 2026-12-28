@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
-import { useTranslation } from "react-i18next";
+import { useCopy, useLang } from "@/components/use-lang";
 import { SlidersHorizontal, X, Check } from "lucide-react";
+import { DIETARY_LABELS } from "@/lib/categories";
 import { formatPrice } from "@/lib/utils";
-import "@/lib/i18n";
+import { MENU_COPY } from "./copy";
 
 interface FilterDrawerProps {
   filterOpen: boolean;
@@ -32,7 +33,8 @@ export function FilterDrawer({
   toggleDietaryFilter,
   clearAllFilters,
 }: FilterDrawerProps) {
-  const { t } = useTranslation();
+  const t = useCopy(MENU_COPY);
+  const lang = useLang();
   const sliderMax = Math.max(MIN_PRICE + PRICE_STEP, Math.ceil(highestPrice / PRICE_STEP) * PRICE_STEP);
   const shownPrice = maxPrice ?? sliderMax;
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -75,7 +77,7 @@ export function FilterDrawer({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={t("menu.filterTitle")}
+        aria-label={t.filterTitle}
         className={`absolute top-0 right-0 h-dvh w-full max-w-sm bg-neutral-950 border-l border-neutral-900 shadow-2xl transition-transform duration-500 flex flex-col ${
           filterOpen ? "translate-x-0" : "translate-x-full"
         }`}
@@ -84,12 +86,12 @@ export function FilterDrawer({
         <div className="mx-5 flex shrink-0 items-center justify-between border-b border-neutral-900 py-4 sm:mx-8 sm:pt-8">
           <h3 className="text-lg font-bold tracking-wider uppercase text-white flex items-center gap-2.5">
             <SlidersHorizontal className="w-5 h-5 text-gold-500" />
-            {t("menu.filterTitle")}
+            {t.filterTitle}
           </h3>
           <button
             ref={closeButton}
             onClick={() => setFilterOpen(false)}
-            aria-label={t("menu.close")}
+            aria-label={t.close}
             className="-mr-3 text-neutral-500 hover:text-white p-3 rounded-full transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
@@ -101,15 +103,15 @@ export function FilterDrawer({
           {/* Slider Price range */}
           <div className="mb-8 space-y-4">
             <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-400">
-              {t("menu.priceRange")}
+              {t.priceRange}
             </h4>
             <div className="flex justify-between text-xs font-mono text-gold-500 font-semibold">
-              <span>{formatPrice(MIN_PRICE)}</span>
-              <span>{formatPrice(shownPrice)}</span>
+              <span>{formatPrice(MIN_PRICE, lang)}</span>
+              <span>{formatPrice(shownPrice, lang)}</span>
             </div>
             <input
               type="range"
-              aria-label={t("menu.priceRange")}
+              aria-label={t.priceRange}
               min={MIN_PRICE}
               max={sliderMax}
               step={PRICE_STEP}
@@ -125,31 +127,22 @@ export function FilterDrawer({
           {/* Tag Selection list */}
           <div className="space-y-4">
             <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-400">
-              {t("menu.dietaryLabel")}
+              {t.dietaryLabel}
             </h4>
             <div className="flex flex-col gap-2.5">
-              {[
-                { tag: "Vegetarian", label: t("menu.vegetarian") },
-                { tag: "Vegan", label: t("menu.vegan") },
-                { tag: "Gluten-Free", label: t("menu.glutenFree") },
-                { tag: "Seafood", label: t("menu.seafood") },
-                {
-                  tag: "Cameroonian Classic",
-                  label: t("menu.cameroonianClassics"),
-                },
-              ].map((item) => {
-                const isChecked = selectedDietary.includes(item.tag);
+              {Object.entries(DIETARY_LABELS).map(([tag, label]) => {
+                const isChecked = selectedDietary.includes(tag);
                 return (
                   <button
-                    key={item.tag}
-                    onClick={() => toggleDietaryFilter(item.tag)}
+                    key={tag}
+                    onClick={() => toggleDietaryFilter(tag)}
                     className={`flex items-center justify-between px-4 py-3 rounded-lg border text-xs font-semibold transition-all duration-300 text-left cursor-pointer ${
                       isChecked
                         ? "bg-gold-500/10 border-gold-500/40 text-gold-500"
                         : "bg-neutral-950 border-neutral-900 text-neutral-400 hover:border-neutral-850 hover:text-white"
                     }`}
                   >
-                    <span>{item.label}</span>
+                    <span>{label[lang]}</span>
                     <div
                       className={`w-4.5 h-4.5 rounded border flex items-center justify-center transition-colors ${
                         isChecked
@@ -172,7 +165,7 @@ export function FilterDrawer({
             onClick={clearAllFilters}
             className="w-full py-3 bg-neutral-950 hover:bg-neutral-900 border border-neutral-800 text-neutral-400 hover:text-white font-bold uppercase tracking-widest text-xs rounded-lg transition-colors cursor-pointer"
           >
-            {t("menu.clearFilters")}
+            {t.clearFilters}
           </button>
         </div>
       </div>

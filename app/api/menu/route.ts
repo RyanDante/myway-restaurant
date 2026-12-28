@@ -1,33 +1,13 @@
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { db } from "@/lib/firebase";
-import { FALLBACK_MENU, type MenuItem } from "@/lib/constants";
+import type { MenuItem } from "@/lib/constants";
+import { readMenu } from "@/lib/menu";
 import { newMenuItemSchema } from "@/lib/validations";
 
 export async function GET() {
-  try {
-    if (!db) {
-      console.warn("Firebase configuration is not set up. Serving fallback constants.");
-      return NextResponse.json({ source: "fallback", data: FALLBACK_MENU });
-    }
-
-    const querySnapshot = await db.collection("menu").get();
-    
-    if (querySnapshot.empty) {
-      console.warn("Firebase Firestore 'menu' collection is empty. Serving fallback constants.");
-      return NextResponse.json({ source: "fallback", data: FALLBACK_MENU });
-    }
-
-    const menuItems = querySnapshot.docs.map((doc) => ({
-      id: doc.id,
-      ...doc.data(),
-    }));
-
-    return NextResponse.json({ source: "firebase", data: menuItems });
-  } catch (error) {
-    console.error("Failed to query menu from Firebase Firestore:", error);
-    return NextResponse.json({ source: "fallback-on-error", data: FALLBACK_MENU });
-  }
+  return NextResponse.json(await readMenu());
 }
 
 export async function POST(req: Request) {
@@ -75,6 +55,8 @@ export async function POST(req: Request) {
       );
     }
 
+    // The menu page is built ahead of time, so it needs telling
+    revalidatePath("/", "layout");
     return NextResponse.json({ success: true, data: item }, { status: 201 });
   } catch (error) {
     console.error("Failed to add menu item:", error);

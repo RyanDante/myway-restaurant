@@ -51,8 +51,8 @@ export const FALLBACK_MENU: MenuItem[] = [
     descriptionFr:
       "Avocats frais, tomates cerises, concombres, salades vertes avec vinaigrette.",
     price: 3000,
-    category: "avocado_salade",
-    image: "wine_cellar",
+    category: "salads",
+    image: "avocado_salade",
     dietary: ["Vegetarian", "Gluten-Free"],
   },
   // Burgers
@@ -132,7 +132,6 @@ export const FALLBACK_MENU: MenuItem[] = [
     price: 6000,
     category: "pizzas",
     image: "shrimp_pizza_small",
-    dietary: ["Vegetarian"],
   },
   {
     id: "pizza-2",
@@ -143,7 +142,6 @@ export const FALLBACK_MENU: MenuItem[] = [
     price: 9000,
     category: "pizzas",
     image: "shrimp_pizza_medium",
-    dietary: ["Vegetarian"],
   },
   {
     id: "pizza-3",
@@ -154,7 +152,6 @@ export const FALLBACK_MENU: MenuItem[] = [
     price: 12000,
     category: "pizzas",
     image: "shrimp_pizza_large",
-    dietary: ["Vegetarian"],
   },
   {
     id: "pizza-4",
@@ -165,7 +162,6 @@ export const FALLBACK_MENU: MenuItem[] = [
     price: 5000,
     category: "pizzas",
     image: "minced_beef_pizza_small",
-    dietary: ["Vegetarian"],
   },
   {
     id: "pizza-5",
@@ -176,7 +172,6 @@ export const FALLBACK_MENU: MenuItem[] = [
     price: 7500,
     category: "pizzas",
     image: "minced_beef_pizza_medium",
-    dietary: ["Vegetarian"],
   },
   {
     id: "pizza-6",
@@ -187,7 +182,6 @@ export const FALLBACK_MENU: MenuItem[] = [
     price: 10000,
     category: "pizzas",
     image: "minced_beef_pizza_large",
-    dietary: ["Vegetarian"],
   },
   {
     id: "pizza-7",
@@ -198,7 +192,6 @@ export const FALLBACK_MENU: MenuItem[] = [
     price: 5000,
     category: "pizzas",
     image: "ham_jambon_pizza_small",
-    dietary: ["Vegetarian"],
   },
   {
     id: "pizza-8",
@@ -209,7 +202,6 @@ export const FALLBACK_MENU: MenuItem[] = [
     price: 7500,
     category: "pizzas",
     image: "ham_jambon_pizza_medium",
-    dietary: ["Vegetarian"],
   },
   {
     id: "pizza-9",
@@ -220,7 +212,6 @@ export const FALLBACK_MENU: MenuItem[] = [
     price: 10000,
     category: "pizzas",
     image: "ham_jambon_pizza_large",
-    dietary: ["Vegetarian"],
   },
   {
     id: "pizza-10",
@@ -231,7 +222,6 @@ export const FALLBACK_MENU: MenuItem[] = [
     price: 10000,
     category: "pizzas",
     image: "chicken_pizza_large",
-    dietary: ["Vegetarian"],
   },
   {
     id: "pizza-11",
@@ -242,7 +232,6 @@ export const FALLBACK_MENU: MenuItem[] = [
     price: 7500,
     category: "pizzas",
     image: "chicken_pizza_medium",
-    dietary: ["Vegetarian"],
   },
   {
     id: "pizza-12",
@@ -253,7 +242,6 @@ export const FALLBACK_MENU: MenuItem[] = [
     price: 5000,
     category: "pizzas",
     image: "chicken_pizza_small",
-    dietary: ["Vegetarian"],
   },
   {
     id: "pizza-13",
@@ -264,7 +252,6 @@ export const FALLBACK_MENU: MenuItem[] = [
     price: 2500,
     category: "pizzas",
     image: "myway_pizza_wrap",
-    dietary: ["Vegetarian"],
   },
   // Pasta & Rice
   {
@@ -337,7 +324,6 @@ export const FALLBACK_MENU: MenuItem[] = [
     price: 3500,
     category: "pasta_rice",
     image: "bolognese_pasta",
-    dietary: ["Seafood"],
   },
   // Chicken Dishes
   {

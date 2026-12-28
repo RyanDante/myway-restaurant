@@ -10,6 +10,19 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   headers: async () => [{ source: "/(.*)", headers: securityHeaders }],
+  // English pages are built under /en but shown without it. One address each, so they never compete in search.
+  redirects: async () => [
+    { source: "/en", destination: "/", permanent: true },
+    { source: "/en/:path*", destination: "/:path*", permanent: true },
+  ],
+  rewrites: async () => ({
+    beforeFiles: [],
+    afterFiles: [
+      { source: "/", destination: "/en" },
+      { source: "/:path((?!fr$|fr/|api/|_next/|_vercel/|.*\\.).*)", destination: "/en/:path" },
+    ],
+    fallback: [],
+  }),
   images: {
     remotePatterns: [
       {

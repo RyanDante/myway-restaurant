@@ -7,12 +7,29 @@ import { useGSAP } from "@gsap/react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { getCloudinaryVideoUrl } from "@/lib/cloudinary";
 import { OptimizedVideo } from "@/components/ui/OptimizedVideo";
+import { useCopy, useLocalePath } from "@/components/use-lang";
+import { defineCopy } from "@/lib/i18n";
+
+const COPY = defineCopy({
+  en: {
+    title: "A PREMIUM RESTAURANT IN THE HEART OF BUEA",
+    text: "Discover a luxurious ambiance designed for those who appreciate the finer things in life. Our elegant dining room sets the perfect stage for any occasion.",
+    action: "Our Menu",
+  },
+  fr: {
+    title: "UN RESTAURANT D’EXCEPTION AU CŒUR DE BUEA",
+    text: "Découvrez une ambiance raffinée, pensée pour ceux qui aiment les belles choses. Notre salle élégante est le cadre idéal pour toutes les occasions.",
+    action: "Notre menu",
+  },
+});
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(useGSAP, ScrollTrigger);
 }
 
 export function PremiumGallery() {
+  const t = useCopy(COPY);
+  const href = useLocalePath();
   const container = useRef<HTMLElement>(null);
 
   useGSAP(
@@ -86,18 +103,16 @@ export function PremiumGallery() {
         {/* Left Text */}
         <div className="flex flex-col items-start pr-0 lg:pr-12">
           <h2 className="gallery-text text-5xl md:text-6xl font-black uppercase tracking-tighter text-white mb-8 leading-[0.9]">
-            A PREMIUM RESTAURANT IN THE HEART OF BUEA
+            {t.title}
           </h2>
           <p className="gallery-text text-neutral-400 text-base md:text-lg mb-10 max-w-md">
-            Discover a luxurious ambiance designed for those who appreciate the
-            finer things in life. Our elegant dining room sets the perfect stage
-            for any occasion.
+            {t.text}
           </p>
           <Link
-            href="/menu"
+            href={href("/menu")}
             className="gallery-text translate-x-[10%] bg-gold-500 hover:bg-gold-400 text-black px-10 py-5 rounded-full font-bold uppercase tracking-widest text-sm transition-transform duration-300 hover:scale-105 shadow-xl cursor-pointer inline-block"
           >
-            Our Menu
+            {t.action}
           </Link>
         </div>
 

@@ -7,18 +7,32 @@ export const RESTAURANT_INFO = {
   name: "MyWay",
   tagline: "A Symphony of Luxury and Taste",
   address: "Molyko, UB Junction, Lacave Building, Buea, Cameroon",
-  phone: "+237 6 51 37 18 00",
-  email: "emperordante123@gmail.com",
-  privacyEmail: "privacy@mywayrestaurant.org",
-  accessibilityEmail: "accessibility@mywayrestaurant.org",
+  phone: "+237 676 61 48 93",
+  email: "mywayrestuarant@gmail.com",
   /** Digits only, with the country code. The admin settings page can override it. */
-  whatsappNumber: "237651371800",
+  whatsappNumber: "237676614893",
   socials: {
     instagram: "https://instagram.com/myway_restaurant",
     facebook: "https://facebook.com/myway_restaurant",
     tiktok: "https://www.tiktok.com/@myway.restaurant",
-    tripadvisor: "https://tripadvisor.com/myway_restaurant",
+    tripadvisor:
+      "https://www.tripadvisor.com/Restaurant_Review-g482837-d27762051-Reviews-Myway_Restaurant_Buea-Buea_Southwest_Region.html",
   },
+};
+
+export const ADDRESS = {
+  en: RESTAURANT_INFO.address,
+  fr: "Molyko, UB Junction, immeuble Lacave, Buea, Cameroun",
+};
+
+export const SERVICES = {
+  en: ["Dine in", "Takeaway", "Delivery", "Birthdays and events", "Accessible toilets"],
+  fr: ["Repas sur place", "Vente à emporter", "Livraison", "Anniversaires et événements", "Toilettes accessibles"],
+};
+
+export const TAGLINE = {
+  en: RESTAURANT_INFO.tagline,
+  fr: "Une symphonie de luxe et de saveurs",
 };
 
 export const RESERVATION_SLOTS = [

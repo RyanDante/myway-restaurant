@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { db } from "@/lib/firebase";
@@ -30,6 +31,7 @@ export async function PUT(
       return NextResponse.json({ error: "This dish no longer exists. Refresh the menu." }, { status: 404 });
     }
     await docRef.update(change);
+    revalidatePath("/", "layout");
 
     return NextResponse.json({ success: true, data: { id, ...change } });
   } catch (error) {
@@ -52,6 +54,7 @@ export async function DELETE(
 
     const { id } = await params;
     await db.collection("menu").doc(id).delete();
+    revalidatePath("/", "layout");
 
     return NextResponse.json({ success: true, message: `Document ${id} deleted successfully` });
   } catch (error) {
