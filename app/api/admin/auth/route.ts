@@ -1,27 +1,34 @@
 import { NextResponse } from "next/server";
-import { getAdminPasskey, isValidPasskey } from "@/lib/admin-auth";
+import { logIn, setSession } from "@/lib/admin-auth";
+import { guardLogin, refusal } from "@/lib/login-guard";
 
+/** Log in. */
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
-    const { passkey } = body;
-
-    const actualPasskey = getAdminPasskey();
-    if (!actualPasskey) {
-      console.error("ADMIN_PASSKEY is not set. Admin login is disabled.");
-      return NextResponse.json(
-        { success: false, error: "Admin access is not configured" },
-        { status: 503 },
-      );
+    const { passkey } = await req.json();
+    if (typeof passkey !== "string" || !passkey.trim() || passkey.length > 200) {
+      return NextResponse.json({ error: "Enter the passcode." }, { status: 400 });
     }
 
-    if (isValidPasskey(passkey)) {
-      return NextResponse.json({ success: true, token: actualPasskey });
+    const result = await guardLogin(req, () => logIn(passkey));
+    if (result.status === "ok") {
+      return setSession(NextResponse.json({ success: true }), result.value);
     }
-
-    return NextResponse.json({ success: false, error: "Invalid Passcode" }, { status: 401 });
+    const { error, seconds } = refusal(result, "That passcode is not right.");
+    return NextResponse.json(
+      { error, retryAfter: seconds },
+      seconds > 0 ? { status: 429, headers: { "Retry-After": String(seconds) } } : { status: 401 },
+    );
   } catch (error) {
     console.error("Admin login failed:", error);
-    return NextResponse.json({ error: "Server error" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Login is not available right now. Please try again." },
+      { status: 503 },
+    );
   }
+}
+
+/** Log out. */
+export async function DELETE() {
+  return setSession(NextResponse.json({ success: true }), "");
 }

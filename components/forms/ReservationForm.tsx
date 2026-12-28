@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { RESERVATION_SLOTS, FALLBACK_MENU, RESTAURANT_INFO } from "@/lib/constants";
+import { RESERVATION_SLOTS, FALLBACK_MENU, RESTAURANT_INFO, type MenuItem } from "@/lib/constants";
 import { dateError, formatBookingDate, restaurantNow, slotHasPassed } from "@/lib/hours";
 import { formatPrice } from "@/lib/utils";
 import { useSiteSettings } from "@/components/SiteSettingsProvider";
@@ -48,6 +48,25 @@ export function ReservationForm() {
   const [sentBooking, setSentBooking] = useState<ReservationInput | null>(null);
   const [showSuccess, setShowSuccess] = useState(false);
 
+  // Dishes staff marked as sold out. If this cannot be loaded, everything stays available.
+  const [soldOutIds, setSoldOutIds] = useState<string[]>([]);
+  useEffect(() => {
+    fetch("/api/menu")
+      .then((res) => res.json())
+      .then(({ data }: { data: MenuItem[] }) => {
+        const ids = data.filter((item) => item.soldOut).map((item) => item.id);
+        setSoldOutIds(ids);
+        // A link to a dish can be older than its sold out mark
+        setFormData((prev) =>
+          prev.preorderedFood && ids.includes(prev.preorderedFood)
+            ? { ...prev, preorderType: "none", preorderedFood: "" }
+            : prev,
+        );
+      })
+      .catch(() => {});
+  }, []);
+  const isSoldOut = (item: MenuItem) => soldOutIds.includes(item.id);
+
   // Categorize menu items for dropdown lists
   const foodItems = FALLBACK_MENU.filter((item) => item.category !== "drinks");
   const drinkItems = FALLBACK_MENU.filter((item) => item.category === "drinks");
@@ -80,7 +99,7 @@ export function ReservationForm() {
       ...prev,
       preorderType: type,
       preorderedFood:
-        type === "same" ? prev.preorderedFood || FALLBACK_MENU[0].id : "",
+        type === "same" ? prev.preorderedFood || FALLBACK_MENU.find((item) => !isSoldOut(item))?.id || "" : "",
     }));
   };
 
@@ -435,8 +454,8 @@ export function ReservationForm() {
                   required
                 >
                   {FALLBACK_MENU.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.nameEn} ({formatPrice(item.price)})
+                    <option key={item.id} value={item.id} disabled={isSoldOut(item)}>
+                      {item.nameEn} ({isSoldOut(item) ? "sold out" : formatPrice(item.price)})
                     </option>
                   ))}
                 </select>
@@ -502,8 +521,8 @@ export function ReservationForm() {
                               >
                                 <option value="">-- Select Food --</option>
                                 {foodItems.map((item) => (
-                                  <option key={item.id} value={item.id}>
-                                    {item.nameEn} ({formatPrice(item.price)})
+                                  <option key={item.id} value={item.id} disabled={isSoldOut(item)}>
+                                    {item.nameEn} ({isSoldOut(item) ? "sold out" : formatPrice(item.price)})
                                   </option>
                                 ))}
                               </select>
@@ -525,8 +544,8 @@ export function ReservationForm() {
                               >
                                 <option value="">-- Select Drink --</option>
                                 {drinkItems.map((item) => (
-                                  <option key={item.id} value={item.id}>
-                                    {item.nameEn} ({formatPrice(item.price)})
+                                  <option key={item.id} value={item.id} disabled={isSoldOut(item)}>
+                                    {item.nameEn} ({isSoldOut(item) ? "sold out" : formatPrice(item.price)})
                                   </option>
                                 ))}
                               </select>

@@ -9,8 +9,16 @@ export interface Reservation {
   preorderedFood?: string;
   preorderType?: string;
   guestOrders?: string;
+  specialRequests?: string;
+  /** When the booking was made. */
   createdAt: string;
-  status: 'pending' | 'confirmed' | 'cancelled';
+  /** Missing on bookings that have not changed since this was added. */
+  updatedAt?: string;
+  status: 'pending' | 'confirmed' | 'cancelled' | 'no_show';
+  /** For staff only. Never put this in anything a customer receives. */
+  staffNote?: string;
+  /** 'staff' when it was added in the admin page. */
+  source?: 'website' | 'staff';
 }
 
 export interface MenuItem {
@@ -24,6 +32,7 @@ export interface MenuItem {
   image?: string;
   dietary?: string[];
   featured?: boolean;
+  soldOut?: boolean;
 }
 
 export interface Review {

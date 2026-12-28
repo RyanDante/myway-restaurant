@@ -8,6 +8,7 @@ import { getCloudinaryImageUrl } from "@/lib/cloudinary";
 import { OptimizedImage } from "@/components/ui/OptimizedImage";
 import { GoldDivider } from "@/components/ui/GoldDivider";
 import { SectionLabel } from "@/components/ui/SectionLabel";
+import { ChefSpecials } from "@/components/menu/ChefSpecials";
 import { X, Calendar } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
@@ -35,6 +36,11 @@ export function MenuList({
 
   const closeDetailModal = () => setSelectedItem(null);
 
+  const soldOutText = currentLang === "en" ? "Sold out" : "Épuisé";
+  const soldOutBadge = (
+    <span className="rounded-full bg-black/80 px-3 py-1 text-xs font-bold text-white">{soldOutText}</span>
+  );
+
   // Generate WhatsApp order message link
   const getWhatsAppLink = (item: MenuItem) => {
     const itemName = currentLang === "en" ? item.nameEn : item.nameFr;
@@ -47,6 +53,11 @@ export function MenuList({
 
   return (
     <div className="space-y-24">
+      <ChefSpecials
+        items={filteredMenu.filter((item) => item.featured && !item.soldOut)}
+        currentLang={currentLang}
+        onSelect={setSelectedItem}
+      />
       {categories.map((catId) => {
         const itemsInCategory = filteredMenu.filter(
           (item) => item.category === catId,
@@ -82,14 +93,15 @@ export function MenuList({
                     transition={{ ease: "easeOut", duration: 0.3 }}
                     key={item.id}
                     onClick={() => setSelectedItem(item)}
-                    className="group bg-neutral-900/40 border border-neutral-900 hover:border-gold-500/30 rounded-xl overflow-hidden flex flex-col justify-between transition-all duration-500 hover:-translate-y-1.5 cursor-pointer"
+                    className="group bg-neutral-900/40 border border-neutral-900 hover:border-gold-500/30 rounded-xl overflow-hidden flex flex-col justify-between transition-all duration-500 hover:-translate-y-1.5 cursor-pointer relative"
                   >
+                    {item.soldOut && <div className="absolute left-3 top-3 z-20">{soldOutBadge}</div>}
                     <OptimizedImage
                       src={getCloudinaryImageUrl(item.image || "logo")}
                       alt={currentLang === "en" ? item.nameEn : item.nameFr}
                       width={400}
                       height={250}
-                      containerClassName="w-full aspect-[4/3]"
+                      containerClassName={`w-full aspect-[4/3] ${item.soldOut ? "opacity-40" : ""}`}
                       className="object-cover transition-transform duration-700 group-hover:scale-105"
                     />
                     <div className="p-6 flex-1 flex flex-col justify-between">
@@ -157,6 +169,7 @@ export function MenuList({
                           {formatPrice(item.price)}
                         </span>
                       </div>
+                      {item.soldOut && <div className="mb-1.5">{soldOutBadge}</div>}
                       <p className="text-sm text-neutral-400 font-light line-clamp-2 leading-relaxed">
                         {currentLang === "en"
                           ? item.descriptionEn
@@ -269,25 +282,35 @@ export function MenuList({
 
                 {/* CTA Action Buttons */}
                 <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t border-neutral-900">
-                  <a
-                    href={getWhatsAppLink(selectedItem)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex-1 flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold uppercase tracking-wider py-3.5 rounded-xl shadow-lg hover:scale-105 active:scale-95 transition-all duration-300 cursor-pointer"
-                  >
-                    <FaWhatsapp className="w-8 h-8 text-white pl-3" />
-                    {currentLang === "en"
-                      ? "Order on WhatsApp"
-                      : "Commander sur WhatsApp"}
-                  </a>
-                  <Link
-                    href={`/reservations?preorder=${selectedItem.id}`}
-                    onClick={closeDetailModal}
-                    className="flex-1 flex items-center justify-center gap-2 bg-transparent hover:bg-gold-500/10 border border-gold-500 text-gold-500 text-xs font-bold uppercase tracking-wider py-3.5 rounded-xl shadow-lg hover:scale-105 active:scale-95 transition-all duration-300 cursor-pointer"
-                  >
-                    <Calendar className="w-4 h-4" />
-                    {currentLang === "en" ? "Book Table" : "Réserver"}
-                  </Link>
+                  {selectedItem.soldOut ? (
+                    <p className="flex-1 text-sm text-neutral-300">
+                      {currentLang === "en"
+                        ? "Sold out for now. Please choose another dish."
+                        : "Épuisé pour le moment. Veuillez choisir un autre plat."}
+                    </p>
+                  ) : (
+                    <>
+                      <a
+                        href={getWhatsAppLink(selectedItem)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex-1 flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold uppercase tracking-wider py-3.5 rounded-xl shadow-lg hover:scale-105 active:scale-95 transition-all duration-300 cursor-pointer"
+                      >
+                        <FaWhatsapp className="w-8 h-8 text-white pl-3" />
+                        {currentLang === "en"
+                          ? "Order on WhatsApp"
+                          : "Commander sur WhatsApp"}
+                      </a>
+                      <Link
+                        href={`/reservations?preorder=${selectedItem.id}`}
+                        onClick={closeDetailModal}
+                        className="flex-1 flex items-center justify-center gap-2 bg-transparent hover:bg-gold-500/10 border border-gold-500 text-gold-500 text-xs font-bold uppercase tracking-wider py-3.5 rounded-xl shadow-lg hover:scale-105 active:scale-95 transition-all duration-300 cursor-pointer"
+                      >
+                        <Calendar className="w-4 h-4" />
+                        {currentLang === "en" ? "Book Table" : "Réserver"}
+                      </Link>
+                    </>
+                  )}
                 </div>
               </div>
             </motion.div>

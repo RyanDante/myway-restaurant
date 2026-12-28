@@ -42,8 +42,16 @@ export function createFakeDb() {
     runTransaction: <T>(
       run: (transaction: {
         get: (ref: Ref) => ReturnType<Ref["get"]>;
+        set: (ref: Ref, data: Data) => void;
         update: (ref: Ref, data: Data) => void;
+        delete: (ref: Ref) => void;
       }) => Promise<T>,
-    ) => run({ get: (ref) => ref.get(), update: (ref, data) => void ref.update(data) }),
+    ) =>
+      run({
+        get: (ref) => ref.get(),
+        set: (ref, data) => void ref.set(data),
+        update: (ref, data) => void ref.update(data),
+        delete: (ref) => void ref.delete(),
+      }),
   };
 }

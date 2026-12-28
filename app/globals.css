@@ -30,6 +30,13 @@
   --color-gold-800: var(--gold-800);
   --color-gold-900: var(--gold-900);
   --color-bronze-950: var(--bronze-950);
+  /* Admin page: a dim dining room, table linen, herbs and wine */
+  --color-table: #1f1a15;
+  --color-rule: #3a3229;
+  --color-linen: #f3ecdc;
+  --color-dusk: #b3a893;
+  --color-herb: #93c39a;
+  --color-wine: #ec8f88;
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-serif: var(--font-playfair);

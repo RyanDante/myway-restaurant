@@ -1,14 +1,14 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
-import type { MenuItem } from "@/lib/constants";
 import { db } from "@/lib/firebase";
+import { menuItemChangeSchema } from "@/lib/validations";
 
 export async function PUT(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const denied = requireAdmin(req);
+    const denied = await requireAdmin(req);
     if (denied) return denied;
 
     if (!db) {
@@ -16,23 +16,22 @@ export async function PUT(
     }
 
     const { id } = await params;
-    const body = await req.json();
-
-    const updatedData: Partial<Omit<MenuItem, "id">> = {};
-    if (body.nameEn !== undefined) updatedData.nameEn = body.nameEn;
-    if (body.nameFr !== undefined) updatedData.nameFr = body.nameFr;
-    if (body.descriptionEn !== undefined) updatedData.descriptionEn = body.descriptionEn;
-    if (body.descriptionFr !== undefined) updatedData.descriptionFr = body.descriptionFr;
-    if (body.price !== undefined) updatedData.price = Number(body.price);
-    if (body.category !== undefined) updatedData.category = body.category;
-    if (body.image !== undefined) updatedData.image = body.image;
-    if (body.dietary !== undefined) updatedData.dietary = body.dietary;
-    if (body.featured !== undefined) updatedData.featured = Boolean(body.featured);
+    const parsed = menuItemChangeSchema.safeParse(await req.json());
+    if (!parsed.success) {
+      return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
+    }
+    // The database refuses fields that are present but undefined
+    const change = Object.fromEntries(
+      Object.entries(parsed.data).filter(([, value]) => value !== undefined),
+    );
 
     const docRef = db.collection("menu").doc(id);
-    await docRef.update(updatedData);
+    if (!(await docRef.get()).exists) {
+      return NextResponse.json({ error: "This dish no longer exists. Refresh the menu." }, { status: 404 });
+    }
+    await docRef.update(change);
 
-    return NextResponse.json({ success: true, data: { id, ...updatedData } });
+    return NextResponse.json({ success: true, data: { id, ...change } });
   } catch (error) {
     console.error("Failed to edit menu item:", error);
     return NextResponse.json({ error: "Could not save the menu item. Please try again." }, { status: 500 });
@@ -44,7 +43,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const denied = requireAdmin(req);
+    const denied = await requireAdmin(req);
     if (denied) return denied;
 
     if (!db) {

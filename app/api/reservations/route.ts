@@ -4,14 +4,15 @@ import { db } from "@/lib/firebase";
 import { reservationSchema } from "@/lib/validations";
 import { sendBookingReceived } from "@/lib/email";
 import { allowIp, checkBookingLimits } from "@/lib/rate-limit";
+import { saveBooking } from "@/lib/save-booking";
 import { getSettings } from "@/lib/settings";
 import type { Reservation } from "@/types";
 
 // Leaves time after the response to try both email providers
 export const maxDuration = 60;
 
-// Firestore can keep retrying when it cannot connect, so give up and tell the customer
-const SAVE_TIMEOUT_MS = 15_000;
+/** The most recent bookings the admin page loads. Keeps the page quick and inside Firebase's free use. */
+const MAX_BOOKINGS = 1000;
 
 function bookingNotSaved(status: number) {
   return NextResponse.json(
@@ -23,29 +24,27 @@ function bookingNotSaved(status: number) {
   );
 }
 
+/**
+ * All recent bookings, newest first, or with ?since= only those added or changed since then.
+ * The admin page asks for changes every half minute, which reads almost nothing when it is quiet.
+ */
 export async function GET(req: Request) {
+  const denied = await requireAdmin(req);
+  if (denied) return denied;
+
   try {
-    const denied = requireAdmin(req);
-    if (denied) return denied;
+    if (!db) throw new Error("Firebase is not configured");
 
-    if (!db) {
-      console.warn("Firebase not configured. Returning empty bookings log.");
-      return NextResponse.json({ source: "mock", data: [] });
-    }
+    // Taken before reading, so a booking saved meanwhile is picked up next time
+    const serverTime = new Date().toISOString();
+    const since = new URL(req.url).searchParams.get("since");
+    const bookings = db.collection("reservations");
+    const snapshot = since
+      ? await bookings.where("updatedAt", ">=", since).get()
+      : await bookings.orderBy("createdAt", "desc").limit(MAX_BOOKINGS).get();
 
-    const querySnapshot = await db.collection("reservations").get();
-    const reservationsList = querySnapshot.docs.map(
-      (doc) => ({ ...doc.data(), id: doc.id }) as Reservation,
-    );
-
-    // Sort in-memory by createdAt descending
-    reservationsList.sort((a, b) => {
-      const dateA = new Date(a.createdAt || 0).getTime();
-      const dateB = new Date(b.createdAt || 0).getTime();
-      return dateB - dateA;
-    });
-
-    return NextResponse.json({ source: "firebase", data: reservationsList });
+    const data = snapshot.docs.map((doc) => ({ ...doc.data(), id: doc.id }) as Reservation);
+    return NextResponse.json({ data, serverTime });
   } catch (error) {
     console.error("Failed to query reservations from Firestore:", error);
     return NextResponse.json({ error: "Could not load the bookings. Please try again." }, { status: 500 });
@@ -101,13 +100,11 @@ export async function POST(request: Request) {
     }
     if (!limits.allowed) return tooManyBookings();
 
-    const docId = "booking-" + Math.random().toString(36).substr(2, 9) + Date.now().toString().slice(-4);
-    const documentData = {
-      id: docId,
+    const saved = await saveBooking(db, {
       name: reservationData.name,
-      email: reservationData.email || "",
+      email: reservationData.email,
       phone: reservationData.phone,
-      guests: Number(reservationData.guests),
+      guests: reservationData.guests,
       date: reservationData.date,
       time: reservationData.time,
       specialRequests: reservationData.specialRequests || "",
@@ -115,23 +112,16 @@ export async function POST(request: Request) {
       preorderedFood: reservationData.preorderedFood || "",
       guestOrders: reservationData.guestOrders || "",
       status: "pending",
-      createdAt: new Date().toISOString(),
-    };
-
-    await Promise.race([
-      db.collection("reservations").doc(docId).set(documentData),
-      new Promise((_, reject) =>
-        setTimeout(() => reject(new Error("Saving the booking timed out")), SAVE_TIMEOUT_MS),
-      ),
-    ]);
+      source: "website",
+    });
     if (limits.sendEmails) {
       // Runs after the response, and keeps the serverless function alive until it finishes
       after(() => sendBookingReceived(reservationData, settings));
     } else {
-      console.error("Daily booking email cap reached. Booking saved without emails:", docId);
+      console.error("Daily booking email cap reached. Booking saved without emails:", saved.id);
     }
     return NextResponse.json(
-      { message: "Reservation recorded successfully in Firestore", data: documentData },
+      { message: "Reservation recorded successfully in Firestore", data: saved },
       { status: 201 }
     );
   } catch (error) {
