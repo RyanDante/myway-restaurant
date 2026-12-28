@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { RESERVATION_SLOTS, STAFF_SLOTS } from "./constants";
 import { dateError, slotHasPassed } from "./hours";
+import { PAGE_NAMES, type PagePath } from "./visitors";
 
 export const reservationSchema = z
   .object({
@@ -131,3 +132,8 @@ export const passcodeSchema = z
       .regex(/\d/, "The new passcode must include a number"),
   })
   .refine((data) => data.next !== data.current.trim(), "Please choose a different passcode");
+
+export const pingSchema = z.object({
+  id: z.uuid(),
+  page: z.enum(Object.keys(PAGE_NAMES) as [PagePath, ...PagePath[]]),
+});

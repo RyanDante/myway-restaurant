@@ -3,6 +3,7 @@ import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import { WhatsappButton } from "@/components/ui/WhatsappButton";
 import { ScrollToTop } from "@/components/ui/ScrollToTop";
+import { LivePing } from "@/components/LivePing";
 import { SiteSettingsProvider } from "@/components/SiteSettingsProvider";
 import { getSettings } from "@/lib/settings";
 
@@ -24,6 +25,7 @@ export default async function SiteLayout({
         <Footer />
         <WhatsappButton />
         <ScrollToTop />
+        <LivePing />
       </div>
     </SiteSettingsProvider>
   );

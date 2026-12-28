@@ -30,6 +30,7 @@ export default function PrivacyPolicyPage() {
             <li>Personal details: Name, email address, telephone number.</li>
             <li>Reservation details: Dining date, timeslot, guests count, pre-ordered food/drink requests.</li>
             <li>Technical data: IP addresses, cookie logs, device browser settings.</li>
+            <li>Page visits: which pages are viewed and how many are open right now, counted without your name or contact details.</li>
           </ul>
         </section>
 

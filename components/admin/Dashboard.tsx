@@ -3,34 +3,42 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BookOpen, ChartColumn, Clock, LogOut, Mail, Plus, RefreshCw, Settings, UtensilsCrossed } from "lucide-react";
+import { BookOpen, ChartColumn, Clock, LayoutDashboard, LogOut, Mail, Plus, RefreshCw, Settings, UtensilsCrossed } from "lucide-react";
 import { adminApi, errorText, LOGGED_OUT_EVENT } from "@/lib/admin-session";
-import { needsAnswer } from "@/lib/bookings";
+import { needsAnswer, type BookingFilter } from "@/lib/bookings";
 import type { MenuItem } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { AddBookingDialog } from "./AddBookingDialog";
+import { AnalyticsPanel } from "./AnalyticsPanel";
 import { BookingsPanel } from "./BookingsPanel";
-import { FiguresPanel } from "./FiguresPanel";
 import { MenuPanel } from "./MenuPanel";
 import { MessagesPanel } from "./MessagesPanel";
+import { OverviewPanel } from "./OverviewPanel";
+import { ScrollTabs } from "./ScrollTabs";
 import { SettingsPanel } from "./SettingsPanel";
 import { TodayPanel } from "./TodayPanel";
 import { Button, buttonClass, Loading, Notice } from "./ui";
 import { useBookings } from "./use-bookings";
+import { markMessagesSeen } from "./use-chores";
+import { useVisitors } from "./use-visitors";
 
 const TABS = [
+  { key: "overview", label: "Overview", icon: LayoutDashboard },
   { key: "today", label: "Today", icon: Clock },
   { key: "bookings", label: "Bookings", icon: BookOpen },
   { key: "menu", label: "Menu", icon: UtensilsCrossed },
   { key: "messages", label: "Messages", icon: Mail },
-  { key: "figures", label: "Figures", icon: ChartColumn },
+  { key: "analytics", label: "Analytics", icon: ChartColumn },
   { key: "settings", label: "Settings", icon: Settings },
 ] as const;
 type Tab = (typeof TABS)[number]["key"];
 
 export function Dashboard() {
   const router = useRouter();
-  const [tab, setTab] = useState<Tab>("today");
+  const [tab, setTab] = useState<Tab>("overview");
+  /** Filters to start the Bookings tab with, when another tab links to it. */
+  const [bookingFilter, setBookingFilter] = useState<Partial<BookingFilter>>();
+  const visitors = useVisitors(tab === "overview" || tab === "analytics");
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const [isAdding, setIsAdding] = useState(false);
   const [menu, setMenu] = useState<MenuItem[] | null>(null);
@@ -66,7 +74,9 @@ export function Dashboard() {
     document.title = waiting ? `(${waiting}) MyWay admin` : "MyWay admin";
   }, [waiting]);
 
-  const openTab = (next: Tab) => {
+  const openTab = (next: Tab, filter?: Partial<BookingFilter>) => {
+    if (next === "messages") markMessagesSeen();
+    setBookingFilter(filter);
     setTab(next);
     setNotice(null);
     window.scrollTo({ top: 0 });
@@ -94,7 +104,7 @@ export function Dashboard() {
   );
 
   const bookingProps = { menu: menu ?? [], now, put, drop, notify, addButton };
-  const usesBookings = tab === "today" || tab === "bookings" || tab === "figures";
+  const usesBookings = tab === "overview" || tab === "today" || tab === "bookings" || tab === "analytics";
 
   return (
     <div className="lg:grid lg:grid-cols-[14rem_minmax(0,1fr)]">
@@ -103,29 +113,31 @@ export function Dashboard() {
         {/* A bar along the bottom on phones, where thumbs reach, and a side list on computers */}
         <nav
           aria-label="Admin"
-          className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-6 border-t border-rule bg-bronze-950 pb-[env(safe-area-inset-bottom)] lg:static lg:mt-8 lg:flex lg:flex-1 lg:flex-col lg:gap-1 lg:border-0 lg:pb-0"
+          className="fixed inset-x-0 bottom-0 z-20 border-t border-rule bg-bronze-950 pb-[env(safe-area-inset-bottom)] lg:static lg:mt-8 lg:min-h-0 lg:flex-1 lg:border-0 lg:pb-0"
         >
-          {TABS.map(({ key, label, icon: Icon }) => (
-            <button
-              key={key}
-              type="button"
-              aria-current={tab === key ? "page" : undefined}
-              onClick={() => openTab(key)}
-              className={cn(
-                "relative flex min-h-14 cursor-pointer flex-col items-center justify-center gap-1 text-xs transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold-400 lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-lg lg:px-3 lg:text-sm",
-                tab === key ? "text-gold-400 lg:bg-table" : "text-dusk hover:text-linen",
-              )}
-            >
-              <Icon className="h-5 w-5" aria-hidden="true" />
-              {label}
-              {key === "bookings" && waiting > 0 && (
-                <span className="absolute right-2 top-1 rounded-full bg-gold-500 px-1.5 text-xs font-semibold leading-5 text-black lg:static lg:ml-auto">
-                  {waiting}
-                  <span className="sr-only"> need an answer</span>
-                </span>
-              )}
-            </button>
-          ))}
+          <ScrollTabs active={tab} className="lg:gap-1">
+            {TABS.map(({ key, label, icon: Icon }) => (
+              <button
+                key={key}
+                type="button"
+                aria-current={tab === key ? "page" : undefined}
+                onClick={() => openTab(key)}
+                className={cn(
+                  "relative flex min-h-14 min-w-19 flex-1 shrink-0 cursor-pointer flex-col items-center justify-center gap-1 text-xs transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold-400 lg:min-h-11 lg:flex-none lg:flex-row lg:justify-start lg:gap-3 lg:rounded-lg lg:px-3 lg:text-sm",
+                  tab === key ? "text-gold-400 lg:bg-table" : "text-dusk hover:text-linen",
+                )}
+              >
+                <Icon className="h-5 w-5" aria-hidden="true" />
+                {label}
+                {key === "bookings" && waiting > 0 && (
+                  <span className="absolute right-2 top-1 rounded-full bg-gold-500 px-1.5 text-xs font-semibold leading-5 text-black lg:static lg:ml-auto">
+                    {waiting}
+                    <span className="sr-only"> need an answer</span>
+                  </span>
+                )}
+              </button>
+            ))}
+          </ScrollTabs>
         </nav>
         <div className="flex lg:flex-col">
           <Link href="/" className={buttonClass("quiet", "px-3 lg:justify-start")}>
@@ -172,10 +184,22 @@ export function Dashboard() {
           )}
         </div>
 
-        {usesBookings && !bookings && !error && <Loading>Loading bookings...</Loading>}
+        {usesBookings && tab !== "analytics" && !bookings && !error && <Loading>Loading bookings...</Loading>}
+        {bookings && tab === "overview" && (
+          <OverviewPanel
+            bookings={bookings}
+            menu={menu ?? []}
+            now={now}
+            visitors={visitors}
+            addButton={addButton}
+            open={openTab}
+          />
+        )}
         {bookings && tab === "today" && <TodayPanel bookings={bookings} {...bookingProps} />}
-        {bookings && tab === "bookings" && <BookingsPanel bookings={bookings} {...bookingProps} />}
-        {bookings && tab === "figures" && <FiguresPanel bookings={bookings} now={now} />}
+        {bookings && tab === "bookings" && <BookingsPanel bookings={bookings} startWith={bookingFilter} {...bookingProps} />}
+        {tab === "analytics" && (
+          <AnalyticsPanel bookings={bookings} hasError={Boolean(error)} now={now} visitors={visitors} />
+        )}
         {tab === "menu" && (
           <MenuPanel
             items={menu}

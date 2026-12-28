@@ -14,9 +14,17 @@ export function BookingsPanel({
   menu,
   now,
   addButton,
+  startWith,
   ...actions
-}: BookingActions & { bookings: Reservation[]; menu: MenuItem[]; now: Date; addButton: React.ReactNode }) {
-  const [filter, setFilter] = useState<BookingFilter>(DEFAULT_FILTER);
+}: BookingActions & {
+  bookings: Reservation[];
+  menu: MenuItem[];
+  now: Date;
+  addButton: React.ReactNode;
+  /** Filters set by the link that opened this tab. */
+  startWith?: Partial<BookingFilter>;
+}) {
+  const [filter, setFilter] = useState<BookingFilter>({ ...DEFAULT_FILTER, ...startWith });
   const [page, setPage] = useState(1);
 
   const change = (next: Partial<BookingFilter>) => {
