@@ -35,6 +35,10 @@ database and a fake mail server, so they never touch real bookings or send email
 - Opening hours: `lib/hours.ts` (used by every page, the booking form and search engines)
 - Website address: `SITE_URL` in `lib/constants.ts`
 - Bookings open or closed, customer emails, WhatsApp number, alert address: the admin Settings tab
+- Page titles and descriptions in search engines: `lib/pages.ts`
+- Dish descriptions: the admin Menu tab. Dishes left blank there use `lib/dish-descriptions.ts`
+- Text in English and French: next to where it is used, in each component's `COPY`
+- Google Search Console and Bing Webmaster Tools: put their codes in `GOOGLE_SITE_VERIFICATION` and `BING_SITE_VERIFICATION` in Vercel, then redeploy
 - Admin passcode: the admin Settings tab. `ADMIN_PASSKEY` only works until one is set there; to reset a forgotten one, delete `settings/admin` in Firestore
 
 ## Learn More

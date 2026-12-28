@@ -371,6 +371,8 @@ describe("the menu", () => {
     await menu.POST(request(ndole, cookie));
     expect((await dish.PUT(request({ soldOut: true }, cookie), withId("ndole-royale"))).status).toBe(200);
     expect(db.rows("menu").get("ndole-royale")).toMatchObject({ soldOut: true, price: 5000 });
+    // Once for adding it, once for the change, so visitors see both at once
+    expect(revalidatePath).toHaveBeenCalledTimes(2);
     expect((await dish.PUT(request({ price: "free" }, cookie), withId("ndole-royale"))).status).toBe(400);
     expect((await dish.PUT(request({ soldOut: true }, cookie), withId("missing"))).status).toBe(404);
     expect((await dish.PUT(request({ soldOut: false }), withId("ndole-royale"))).status).toBe(401);

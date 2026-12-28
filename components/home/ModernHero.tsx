@@ -5,14 +5,39 @@ import Link from "next/link";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { FaStar, FaAward} from "react-icons/fa";
+import { FaClock, FaTripadvisor } from "react-icons/fa";
 import { OptimizedImage } from "@/components/ui/OptimizedImage";
+import { useCopy, useLang, useLocalePath } from "@/components/use-lang";
+import { RESTAURANT_INFO } from "@/lib/constants";
+import { hoursLines } from "@/lib/hours";
+import { defineCopy } from "@/lib/i18n";
+
+const COPY = defineCopy({
+  en: {
+    lines: ["SYMPHONY", "OF", "TASTE", "EXPERIENCE"],
+    place: "MyWay, a restaurant in Molyko, Buea",
+    reviews: "Guest Reviews",
+    reviewsAt: "Read them on Tripadvisor",
+    action: "Book A Table",
+  },
+  fr: {
+    lines: ["SYMPHONIE", "DE", "SAVEURS", "INOUBLIABLE"],
+    place: "MyWay, un restaurant à Molyko, Buea",
+    reviews: "Avis des clients",
+    reviewsAt: "À lire sur Tripadvisor",
+    action: "Réserver une table",
+  },
+});
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(useGSAP, ScrollTrigger);
 }
 
 export function ModernHero() {
+  const t = useCopy(COPY);
+  const lang = useLang();
+  const href = useLocalePath();
+  const open = hoursLines(lang).at(-1)!;
   const container = useRef<HTMLElement>(null);
 
   useGSAP(
@@ -51,14 +76,6 @@ export function ModernHero() {
           delay: 1,
         },
       );
-
-      // Rotating Badge
-      gsap.to(".rotating-badge", {
-        rotation: 360,
-        duration: 12, // Slightly slowed down for better text readability
-        repeat: -1,
-        ease: "none",
-      });
 
       // Floating side images
       gsap.to(".float-img", {
@@ -138,7 +155,7 @@ export function ModernHero() {
         <div className="relative w-64 h-64 rounded-full overflow-hidden border-8 border-background shadow-2xl">
           <OptimizedImage
             src="https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&q=80&w=400"
-            alt="Gourmet"
+            alt=""
             fill
             sizes="256px"
             containerClassName="absolute inset-0"
@@ -150,7 +167,7 @@ export function ModernHero() {
         <div className="relative w-72 h-72 rounded-full overflow-hidden border-8 border-background shadow-2xl">
           <OptimizedImage
             src="https://images.unsplash.com/photo-1551183053-bf91a1d81141?auto=format&fit=crop&q=80&w=400"
-            alt="Gourmet"
+            alt=""
             fill
             sizes="288px"
             containerClassName="absolute inset-0"
@@ -163,89 +180,66 @@ export function ModernHero() {
       <div className="absolute top-[12%] left-[3%] md:left-[10%] lg:left-[15%] z-25 float-card-1 pointer-events-none md:pointer-events-auto">
         <div className="float-card-inner-1 px-5 py-3.5 rounded-2xl bg-black/40 border border-gold-500/20 backdrop-blur-md shadow-[0_20px_50px_rgba(0,0,0,0.5)] flex items-center gap-3.5 transition-all duration-300 hover:border-gold-500/40 hover:bg-black/60">
           <div className="flex items-center justify-center w-10 h-10 rounded-full bg-gold-500/10 text-gold-500 shadow-[0_0_15px_rgba(197,168,55,0.2)]">
-             <FaStar color="#ffc107" size={30} />
+             <FaClock size={24} />
           </div>
           <div>
             <div className="text-white font-black text-sm tracking-wide">
-              4.5 / 5.0 Rating
+              {open.label}
             </div>
             <div className="text-neutral-400 text-[10px] font-bold tracking-wider uppercase">
-              Average rating score
+              {open.hours}
             </div>
           </div>
         </div>
       </div>
 
       <div className="absolute bottom-[10%] right-[1%] md:right-[10%] lg:right-[15%] z-25 float-card-2 pointer-events-none md:pointer-events-auto">
-        <div className="float-card-inner-2 px-5 py-3.5 rounded-2xl bg-black/40 border border-gold-500/20 backdrop-blur-md shadow-[0_20px_50px_rgba(0,0,0,0.5)] flex items-center gap-3.5 transition-all duration-300 hover:border-gold-500/40 hover:bg-black/60">
+        <a
+          href={RESTAURANT_INFO.socials.tripadvisor}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="float-card-inner-2 px-5 py-3.5 rounded-2xl bg-black/40 border border-gold-500/20 backdrop-blur-md shadow-[0_20px_50px_rgba(0,0,0,0.5)] flex items-center gap-3.5 transition-all duration-300 hover:border-gold-500/40 hover:bg-black/60">
           <div className="flex items-center justify-center w-10 h-10 rounded-full bg-emerald-500/10 text-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.2)]">
-              <FaAward color="#10b981" size={30} />
+              <FaTripadvisor size={28} />
           </div>
           <div>
             <div className="text-white font-black text-sm tracking-wide">
-              Ranked #2 in Buea
+              {t.reviews}
             </div>
             <div className="text-neutral-400 text-[10px] font-bold tracking-wider uppercase">
-              tripadvisor.com
+              {t.reviewsAt}
             </div>
           </div>
-        </div>
+        </a>
       </div>
 
       <div className="relative z-10 w-full max-w-7xl mx-auto px-6 flex flex-col items-center">
-        {/* Rotating SVG Badge with Explicit Circle Path */}
-        <div className="absolute -top-40 mt-15 md:-top-32 z-20 w-48 h-48 md:w-64 md:h-64 rotating-badge flex items-center justify-center drop-shadow-2xl pointer-events-none">
-          <svg
-            viewBox="0 0 100 100"
-            className="w-10 h-10 text-gold-500 fill-current"
-          >
-            <path
-              id="circlePath"
-              d="M 50, 50 m -38, 0 a 38,38 0 1,1 76,0 a 38,38 0 1,1 -76,0"
-              fill=""
-            />
-            <text
-              fontSize="4"
-              fontWeight="bold"
-              letterSpacing="0.6"
-              className="tracking-widest"
-            >
-              {/* <textPath href="#circlePath" startOffset="0%">
-                ★ 4.5/5 TOP RATED • #2 TRIPADVISOR BUEA • MYWAY RESTAURANT •
-              </textPath> */}
-            </text>
-          </svg>
-        </div>
-
         {/* Main Massive Typography */}
-        <div className="text-center w-full flex flex-col items-center mt-4 perspective-1000">
-          <div className="overflow-hidden">
-            <h1 className="hero-heading-line text-[12vw] leading-[0.85] font-black uppercase tracking-tighter text-white">
-              SYMPHONY
-            </h1>
-          </div>
-          <div className="overflow-hidden flex items-center">
-            <h1 className="hero-heading-line text-[12vw] leading-[0.85] font-black uppercase tracking-tighter text-white">
-              OF{" "}
-              <span className="font-serif italic text-gold-500 font-normal">
-                TASTE
-              </span>
-            </h1>
-          </div>
-          <div className="overflow-hidden">
-            <h1 className="hero-heading-line text-[12vw] leading-[0.85] font-black uppercase tracking-tighter text-white">
-              EXPERIENCE
-            </h1>
-          </div>
-        </div>
+        <h1 className="text-center w-full flex flex-col items-center mt-4 perspective-1000">
+          <span className="overflow-hidden">
+            <span className="hero-heading-line block text-[12vw] leading-[0.85] font-black uppercase tracking-tighter text-white">{t.lines[0]}</span>
+          </span>{" "}
+          <span className="overflow-hidden flex items-center">
+            <span className="hero-heading-line block text-[12vw] leading-[0.85] font-black uppercase tracking-tighter text-white">
+              {t.lines[1]}{" "}
+              <span className="font-serif italic text-gold-500 font-normal inline-block pr-[0.16em]">{t.lines[2]}</span>
+            </span>
+          </span>{" "}
+          <span className="overflow-hidden">
+            <span className="hero-heading-line block text-[12vw] leading-[0.85] font-black uppercase tracking-tighter text-white">{t.lines[3]}</span>
+          </span>{" "}
+          <span className="hero-fade mt-6 block text-sm font-medium tracking-wide text-neutral-300 md:text-base">
+            {t.place}
+          </span>
+        </h1>
 
         {/* Bottom Description & CTA */}
         <div className="mt-8 md:mt-16 w-full max-w-3xl flex flex-col md:flex-row items-center justify-center gap-12 md:gap-8 hero-fade">
           <Link
-            href="/reservations"
+            href={href("/reservations")}
             className="w-full sm:w-auto text-center bg-gold-500 hover:bg-gold-400 text-black px-8 py-4 md:px-10 md:py-5 rounded-full font-bold uppercase tracking-widest text-xs md:text-sm transition-all duration-300 hover:scale-105 shadow-[0_0_30px_rgba(197,168,55,0.3)] shrink-0"
           >
-            Book A Table
+            {t.action}
           </Link>
         </div>
       </div>

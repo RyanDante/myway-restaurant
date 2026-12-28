@@ -1,15 +1,25 @@
 "use client";
 
 import React, { useRef } from "react";
+import Link from "next/link";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useCopy, useLocalePath } from "@/components/use-lang";
+import { defineCopy } from "@/lib/i18n";
+
+const COPY = defineCopy({
+  en: { badge: "JOIN US TODAY • EXPERIENCE MYWAY •", lines: ["WHERE", "TO NEXT?"], action: "Reserve A Table" },
+  fr: { badge: "REJOIGNEZ-NOUS • VIVEZ MYWAY •", lines: ["ON SE", "RETROUVE ?"], action: "Réserver une table" },
+});
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(useGSAP, ScrollTrigger);
 }
 
 export function FinalCTA() {
+  const t = useCopy(COPY);
+  const href = useLocalePath();
   const container = useRef<HTMLElement>(null);
 
   useGSAP(
@@ -43,9 +53,9 @@ export function FinalCTA() {
     >
       {/* Background massive text overlay (faint) */}
       <div className="absolute inset-0 flex items-center justify-center opacity-5 pointer-events-none overflow-hidden">
-        <h2 className="text-[20vw] font-black uppercase text-white whitespace-nowrap">
+        <p aria-hidden="true" className="text-[20vw] font-black uppercase text-white whitespace-nowrap">
           MYWAY
-        </h2>
+        </p>
       </div>
 
       <div className="relative z-10 flex flex-col items-center">
@@ -62,7 +72,7 @@ export function FinalCTA() {
             />
             <text fontSize="9" fontWeight="bold" letterSpacing="1.5">
               <textPath href="#circlePathBottom" startOffset="0%">
-                JOIN US TODAY • EXPERIENCE MYWAY •
+                {t.badge}
               </textPath>
             </text>
             <circle cx="50" cy="50" r="8" className="fill-background" />
@@ -71,13 +81,13 @@ export function FinalCTA() {
 
         {/* Heading */}
         <h2 className="cta-text text-6xl md:text-8xl lg:text-[10rem] font-black uppercase tracking-tighter text-white text-center leading-[0.85] mb-12">
-          WHERE <br /> TO NEXT?
+          {t.lines[0]} <br /> {t.lines[1]}
         </h2>
 
         {/* CTA Button */}
-        <button className="cta-text bg-gold-500 hover:bg-gold-400 text-black px-12 py-6 rounded-full font-bold uppercase tracking-widest text-sm transition-transform duration-300 hover:scale-110 shadow-[0_0_40px_rgba(197,168,55,0.4)]">
-          Reserve A Table
-        </button>
+        <Link href={href("/reservations")} className="cta-text bg-gold-500 hover:bg-gold-400 text-black px-12 py-6 rounded-full font-bold uppercase tracking-widest text-sm transition-transform duration-300 hover:scale-110 shadow-[0_0_40px_rgba(197,168,55,0.4)]">
+          {t.action}
+        </Link>
       </div>
     </section>
   );

@@ -1,23 +1,12 @@
-import { MetadataRoute } from "next";
-import { SITE_URL } from "@/lib/constants";
+import type { MetadataRoute } from "next";
+import { LANGS } from "@/lib/i18n";
+import { languageLinks } from "@/lib/seo";
+import { PAGE_NAMES } from "@/lib/visitors";
 
+/** Every public page in both languages. */
 export default function sitemap(): MetadataRoute.Sitemap {
-  const routes = [
-    "",
-    "/menu",
-    "/reservations",
-    "/about",
-    "/gallery",
-    "/contact",
-    "/privacy",
-    "/terms",
-    "/accessibility",
-  ].map((route) => ({
-    url: `${SITE_URL}${route}`,
-    lastModified: new Date(),
-    changeFrequency: "weekly" as const,
-    priority: route === "" ? 1.0 : route === "/menu" || route === "/reservations" ? 0.9 : 0.7,
-  }));
-
-  return routes;
+  return Object.keys(PAGE_NAMES).flatMap((path) => {
+    const languages = languageLinks(path);
+    return LANGS.map((lang) => ({ url: languages[lang], alternates: { languages } }));
+  });
 }

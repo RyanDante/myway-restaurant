@@ -10,15 +10,16 @@ import {
   UtensilsCrossed,
   Leaf,
 } from "lucide-react";
+import { useLang } from "@/components/use-lang";
 
 const categories = [
-  { name: "BURGER", icon: Utensils },
-  { name: "PIZZA", icon: Pizza },
-  { name: "GRILL", icon: Flame },
-  { name: "CAFE", icon: Coffee },
-  { name: "WINES", icon: Wine },
-  { name: "PASTA", icon: UtensilsCrossed },
-  { name: "SALAD", icon: Leaf },
+  { en: "BURGER", fr: "BURGER", icon: Utensils },
+  { en: "PIZZA", fr: "PIZZA", icon: Pizza },
+  { en: "GRILL", fr: "GRILLADES", icon: Flame },
+  { en: "CAFE", fr: "CAFÉ", icon: Coffee },
+  { en: "WINES", fr: "VINS", icon: Wine },
+  { en: "PASTA", fr: "PÂTES", icon: UtensilsCrossed },
+  { en: "SALAD", fr: "SALADES", icon: Leaf },
 ];
 
 /** Repeats of the list, so it stays full on wide screens while looping. */
@@ -28,6 +29,7 @@ const REST_AFTER_SWIPE_MS = 1500;
 
 /** Drifts sideways by itself. Visitors can also swipe or scroll it, which pauses the drift for a moment. */
 export function CategoryBar() {
+  const lang = useLang();
   const scroller = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -85,10 +87,10 @@ export function CategoryBar() {
     >
       {Array.from({ length: COPIES }, (_, copy) => (
         <div key={copy} aria-hidden={copy > 0} className="flex shrink-0 items-center gap-10 pr-10 sm:gap-16 sm:pr-16">
-          {categories.map(({ name, icon: Icon }) => (
-            <div key={name} className="flex shrink-0 items-center gap-2">
+          {categories.map(({ icon: Icon, ...name }) => (
+            <div key={name.en} className="flex shrink-0 items-center gap-2">
               <Icon className="w-4 h-4 text-neutral-400" />
-              <span className="text-sm font-bold uppercase tracking-widest text-neutral-400 italic">{name}</span>
+              <span className="text-sm font-bold uppercase tracking-widest text-neutral-400 italic">{name[lang]}</span>
             </div>
           ))}
         </div>

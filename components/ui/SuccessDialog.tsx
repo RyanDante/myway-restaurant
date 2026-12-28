@@ -3,6 +3,7 @@
 import React, { useEffect, useId, useRef } from "react";
 import { AnimatePresence, motion, useReducedMotion, type Variants } from "framer-motion";
 import { X } from "lucide-react";
+import { useLang } from "@/components/use-lang";
 
 interface SuccessDialogProps {
   open: boolean;
@@ -95,6 +96,7 @@ export function SuccessDialog({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const doneRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
+  const lang = useLang();
   const still = useReducedMotion() ?? false;
 
   useEffect(() => {
@@ -151,7 +153,7 @@ export function SuccessDialog({
               <button
                 type="button"
                 onClick={onClose}
-                aria-label="Close"
+                aria-label={lang === "fr" ? "Fermer" : "Close"}
                 className="absolute right-3 top-3 z-10 cursor-pointer rounded-full p-2 text-neutral-400 transition-colors hover:text-gold-400"
               >
                 <X className="h-5 w-5" />
@@ -191,7 +193,7 @@ export function SuccessDialog({
                     onClick={onClose}
                     className="flex-1 cursor-pointer rounded-xl bg-gold-500 py-3.5 text-xs font-bold uppercase tracking-widest text-black transition-colors hover:bg-gold-400"
                   >
-                    Done
+                    {lang === "fr" ? "Terminé" : "Done"}
                   </button>
                   {action}
                 </motion.div>

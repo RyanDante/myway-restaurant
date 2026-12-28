@@ -2,7 +2,37 @@
 
 import React, { useState } from "react";
 import { SuccessDialog } from "@/components/ui/SuccessDialog";
+import { useCopy, useLang } from "@/components/use-lang";
+import { errorText } from "@/lib/french-errors";
+import { defineCopy } from "@/lib/i18n";
 import { contactSchema, type ContactInput } from "@/lib/validations";
+
+const COPY = defineCopy({
+  en: {
+    name: "Your Name",
+    namePlaceholder: "John Doe",
+    email: "Email Address",
+    message: "Message",
+    messagePlaceholder: "Write your message here...",
+    sending: "Sending...",
+    send: "Send Inquiry",
+    badge: "Message sent",
+    title: "Message Received",
+    thanks: "Thank you for writing to MyWay. We will reply to",
+  },
+  fr: {
+    name: "Votre nom",
+    namePlaceholder: "Jean Dupont",
+    email: "Adresse e-mail",
+    message: "Message",
+    messagePlaceholder: "Écrivez votre message ici...",
+    sending: "Envoi en cours...",
+    send: "Envoyer",
+    badge: "Message envoyé",
+    title: "Message reçu",
+    thanks: "Merci d’avoir écrit à MyWay. Nous répondrons à",
+  },
+});
 
 const EMPTY: ContactInput = { name: "", email: "", message: "" };
 
@@ -11,6 +41,8 @@ const FIELD =
 const LABEL = "block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1";
 
 export function ContactForm() {
+  const t = useCopy(COPY);
+  const lang = useLang();
   const [formData, setFormData] = useState(EMPTY);
   const [errors, setErrors] = useState<Partial<Record<keyof ContactInput, string>>>({});
   const [errorMessage, setErrorMessage] = useState("");
@@ -72,7 +104,7 @@ export function ContactForm() {
 
         <div>
           <label htmlFor="contact-name" className={LABEL}>
-            Your Name
+            {t.name}
           </label>
           <input
             type="text"
@@ -82,15 +114,15 @@ export function ContactForm() {
             value={formData.name}
             onChange={handleChange}
             className={FIELD}
-            placeholder="John Doe"
+            placeholder={t.namePlaceholder}
             required
           />
-          {errors.name && <p className="text-xs text-rose-400 mt-1">{errors.name}</p>}
+          {errors.name && <p className="text-xs text-rose-400 mt-1">{errorText(errors.name, lang)}</p>}
         </div>
 
         <div>
           <label htmlFor="contact-email" className={LABEL}>
-            Email Address
+            {t.email}
           </label>
           <input
             type="email"
@@ -103,12 +135,12 @@ export function ContactForm() {
             placeholder="johndoe@example.com"
             required
           />
-          {errors.email && <p className="text-xs text-rose-400 mt-1">{errors.email}</p>}
+          {errors.email && <p className="text-xs text-rose-400 mt-1">{errorText(errors.email, lang)}</p>}
         </div>
 
         <div>
           <label htmlFor="contact-message" className={LABEL}>
-            Message
+            {t.message}
           </label>
           <textarea
             id="contact-message"
@@ -117,10 +149,10 @@ export function ContactForm() {
             value={formData.message}
             onChange={handleChange}
             className={`${FIELD} resize-none`}
-            placeholder="Write your message here..."
+            placeholder={t.messagePlaceholder}
             required
           />
-          {errors.message && <p className="text-xs text-rose-400 mt-1">{errors.message}</p>}
+          {errors.message && <p className="text-xs text-rose-400 mt-1">{errorText(errors.message, lang)}</p>}
         </div>
 
         {errorMessage && (
@@ -128,7 +160,7 @@ export function ContactForm() {
             role="alert"
             className="p-3 bg-rose-950/50 border border-rose-500/30 text-rose-300 rounded text-sm text-center"
           >
-            {errorMessage}
+            {errorText(errorMessage, lang)}
           </p>
         )}
 
@@ -137,18 +169,18 @@ export function ContactForm() {
           disabled={isSending}
           className="w-full bg-gold-500 hover:bg-gold-600 disabled:bg-neutral-800 disabled:text-neutral-400 text-black py-3 rounded font-semibold text-xs tracking-widest uppercase transition-colors cursor-pointer"
         >
-          {isSending ? "Sending..." : "Send Inquiry"}
+          {isSending ? t.sending : t.send}
         </button>
       </form>
 
       <SuccessDialog
         open={showSuccess}
         onClose={() => setShowSuccess(false)}
-        badge="Message sent"
-        title="Message Received"
+        badge={t.badge}
+        title={t.title}
         description={
           <>
-            Thank you for writing to MyWay. We will reply to{" "}
+            {t.thanks}{" "}
             <span className="font-semibold text-white wrap-break-word">{sentTo}</span>.
           </>
         }

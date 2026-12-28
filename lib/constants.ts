@@ -17,8 +17,19 @@ export const RESTAURANT_INFO = {
     instagram: "https://instagram.com/myway_restaurant",
     facebook: "https://facebook.com/myway_restaurant",
     tiktok: "https://www.tiktok.com/@myway.restaurant",
-    tripadvisor: "https://tripadvisor.com/myway_restaurant",
+    tripadvisor:
+      "https://www.tripadvisor.com/Restaurant_Review-g482837-d27762051-Reviews-Myway_Restaurant_Buea-Buea_Southwest_Region.html",
   },
+};
+
+export const ADDRESS = {
+  en: RESTAURANT_INFO.address,
+  fr: "Molyko, UB Junction, immeuble Lacave, Buea, Cameroun",
+};
+
+export const TAGLINE = {
+  en: RESTAURANT_INFO.tagline,
+  fr: "Une symphonie de luxe et de saveurs",
 };
 
 export const RESERVATION_SLOTS = [

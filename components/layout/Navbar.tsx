@@ -5,9 +5,19 @@ import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { getCloudinaryImageUrl } from "@/lib/cloudinary";
+import { LanguageSwitch } from "@/components/language/LanguageSwitch";
 import { OptimizedImage } from "@/components/ui/OptimizedImage";
+import { useCopy, useLocalePath } from "@/components/use-lang";
+import { defineCopy } from "@/lib/i18n";
+
+const COPY = defineCopy({
+  en: { home: "Home", menu: "Menu", gallery: "Gallery", about: "About", contact: "Contact", book: "Book Table", toggle: "Toggle menu" },
+  fr: { home: "Accueil", menu: "Menu", gallery: "Galerie", about: "À propos", contact: "Contact", book: "Réserver", toggle: "Ouvrir ou fermer le menu" },
+});
 
 export function Navbar() {
+  const t = useCopy(COPY);
+  const href = useLocalePath();
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -20,11 +30,11 @@ export function Navbar() {
   }, []);
 
   const navLinks = [
-    { name: "Home", href: "/" },
-    { name: "Menu", href: "/menu" },
-    { name: "Gallery", href: "/gallery" },
-    { name: "About", href: "/about" },
-    { name: "Contact", href: "/contact" },
+    { name: t.home, href: href("/") },
+    { name: t.menu, href: href("/menu") },
+    { name: t.gallery, href: href("/gallery") },
+    { name: t.about, href: href("/about") },
+    { name: t.contact, href: href("/contact") },
   ];
 
   return (
@@ -41,12 +51,12 @@ export function Navbar() {
       <div className="max-w-7xl mx-auto px-6 flex justify-between items-center">
         {/* Brand Logo */}
         <Link
-          href="/"
+          href={href("/")}
           className="text-2xl font-serif font-bold tracking-[0.2em] text-white hover:text-gold-400 transition-colors duration-300 uppercase flex items-center justify-center"
         >
           <OptimizedImage
             src={getCloudinaryImageUrl("logo")}
-            alt="Restaurant Logo"
+            alt="MyWay Restaurant"
             width={150}
             height={150}
             containerClassName="w-16 h-16"
@@ -56,31 +66,34 @@ export function Navbar() {
         </Link>
 
         {/* Desktop Nav Links */}
-        <div className="hidden md:flex items-center space-x-10">
-          {navLinks.map((link) => (
+        <div className="hidden md:flex items-center space-x-4 lg:space-x-10">
+          {navLinks.map((link, i) => (
             <Link
-              key={link.name}
+              key={i}
               href={link.href}
-              className="group relative text-sm font-medium tracking-widest text-neutral-300 hover:text-white transition-colors duration-300 uppercase"
+              className="group relative whitespace-nowrap text-xs lg:text-sm font-medium tracking-widest text-neutral-300 hover:text-white transition-colors duration-300 uppercase"
             >
               {link.name}
               <span className="absolute -bottom-2 left-1/2 w-0 h-px bg-gold-500 group-hover:w-full group-hover:left-0 transition-all duration-300 ease-out" />
             </Link>
           ))}
           <Link
-            href="/reservations"
+            href={href("/reservations")}
             className="group relative overflow-hidden border border-gold-500 text-gold-500 text-xs font-bold tracking-widest uppercase px-6 py-2.5 transition-all duration-300 hover:text-black"
           >
-            <span className="relative z-10">Book Table</span>
+            <span className="relative z-10">{t.book}</span>
             <span className="absolute inset-0 w-full h-full bg-gold-500 -translate-x-full group-hover:translate-x-0 transition-transform duration-300 ease-out z-0" />
           </Link>
+          <LanguageSwitch />
         </div>
 
         {/* Mobile Menu Button */}
+        <div className="flex items-center gap-3 md:hidden">
+        <LanguageSwitch className="relative z-50" />
         <button
           onClick={() => setIsOpen(!isOpen)}
-          className="md:hidden relative z-50 text-white hover:text-gold-400 focus:outline-none transition-colors"
-          aria-label="Toggle menu"
+          className="relative z-50 text-white hover:text-gold-400 focus:outline-none transition-colors"
+          aria-label={t.toggle}
         >
           <AnimatePresence mode="wait">
             {isOpen ? (
@@ -106,6 +119,7 @@ export function Navbar() {
             )}
           </AnimatePresence>
         </button>
+        </div>
       </div>
 
       {/* Mobile Drawer */}
@@ -120,7 +134,7 @@ export function Navbar() {
           >
             {navLinks.map((link, i) => (
               <motion.div
-                key={link.name}
+                key={i}
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -20 }}
@@ -143,11 +157,11 @@ export function Navbar() {
               className="pt-8"
             >
               <Link
-                href="/reservations"
+                href={href("/reservations")}
                 onClick={() => setIsOpen(false)}
                 className="border border-gold-500 text-gold-500 hover:bg-gold-500 hover:text-black text-center text-sm font-bold tracking-widest uppercase px-10 py-4 transition-all duration-300 block"
               >
-                Book Table
+                {t.book}
               </Link>
             </motion.div>
           </motion.div>

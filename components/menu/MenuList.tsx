@@ -2,7 +2,10 @@
 
 import React, { useState } from "react";
 import { type MenuItem } from "@/lib/constants";
-import { formatPrice } from "@/lib/utils";
+import { MENU_COPY } from "./copy";
+import { useLocalePath } from "@/components/use-lang";
+import { dietaryLabel } from "@/lib/categories";
+import { dishPrice } from "@/lib/utils";
 import { useSiteSettings } from "@/components/SiteSettingsProvider";
 import { getCloudinaryImageUrl } from "@/lib/cloudinary";
 import { OptimizedImage } from "@/components/ui/OptimizedImage";
@@ -29,6 +32,7 @@ export function MenuList({
   categoryLabels,
   currentLang,
   viewMode,
+  noItemsText,
 }: MenuListProps) {
   const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null);
 
@@ -36,9 +40,10 @@ export function MenuList({
 
   const closeDetailModal = () => setSelectedItem(null);
 
-  const soldOutText = currentLang === "en" ? "Sold out" : "Épuisé";
+  const t = MENU_COPY[currentLang];
+  const href = useLocalePath();
   const soldOutBadge = (
-    <span className="rounded-full bg-black/80 px-3 py-1 text-xs font-bold text-white">{soldOutText}</span>
+    <span className="rounded-full bg-black/80 px-3 py-1 text-xs font-bold text-white">{t.soldOut}</span>
   );
 
   // Generate WhatsApp order message link
@@ -46,7 +51,7 @@ export function MenuList({
     const itemName = currentLang === "en" ? item.nameEn : item.nameFr;
     const imageUrl = getCloudinaryImageUrl(item.image || "logo");
     const msg = encodeURIComponent(
-      `Hello MyWay, I would like to order the delicious:\n\n*${itemName}*\nPrice: *${formatPrice(item.price)}*\n\nPreview Image: ${imageUrl}`,
+      `${currentLang === "en" ? "Hello MyWay, I would like to order:" : "Bonjour MyWay, je voudrais commander :"}\n\n*${itemName}*\n${currentLang === "en" ? "Price" : "Prix"}: *${dishPrice(item.price, currentLang)}*\n\n${imageUrl}`,
     );
     return `https://wa.me/${whatsappNumber}?text=${msg}`;
   };
@@ -58,6 +63,7 @@ export function MenuList({
         currentLang={currentLang}
         onSelect={setSelectedItem}
       />
+      {filteredMenu.length === 0 && <p className="py-20 text-center text-neutral-400">{noItemsText}</p>}
       {categories.map((catId) => {
         const itemsInCategory = filteredMenu.filter(
           (item) => item.category === catId,
@@ -111,7 +117,7 @@ export function MenuList({
                             {currentLang === "en" ? item.nameEn : item.nameFr}
                           </h3>
                           <span className="text-gold-500 font-mono text-sm font-bold shrink-0">
-                            {formatPrice(item.price)}
+                            {dishPrice(item.price, currentLang)}
                           </span>
                         </div>
                         <p className="text-sm text-neutral-400 font-light leading-relaxed mb-4 line-clamp-3">
@@ -128,7 +134,7 @@ export function MenuList({
                               key={tag}
                               className="text-[9px] bg-neutral-950 border border-neutral-850 text-gold-500/80 px-2 py-0.5 rounded"
                             >
-                              {tag}
+                              {dietaryLabel(tag, currentLang)}
                             </span>
                           ))}
                         </div>
@@ -166,7 +172,7 @@ export function MenuList({
                         </h3>
                         <div className="hidden sm:block border-b border-dotted border-neutral-800 flex-1 mx-4 h-px" />
                         <span className="text-xs sm:text-sm font-bold text-gold-500 font-mono shrink-0">
-                          {formatPrice(item.price)}
+                          {dishPrice(item.price, currentLang)}
                         </span>
                       </div>
                       {item.soldOut && <div className="mb-1.5">{soldOutBadge}</div>}
@@ -182,7 +188,7 @@ export function MenuList({
                               key={tag}
                               className="text-[8px] bg-neutral-950 border border-neutral-850 text-gold-500/80 px-2.5 py-0.5 rounded text-white"
                             >
-                              {tag}
+                              {dietaryLabel(tag, currentLang)}
                             </span>
                           ))}
                         </div>
@@ -221,7 +227,7 @@ export function MenuList({
               <button
                 onClick={closeDetailModal}
                 className="absolute top-4 right-4 bg-black/60 hover:bg-gold-500 hover:text-black border border-neutral-850 hover:border-gold-500 text-neutral-400 p-2 rounded-full transition-all duration-300 cursor-pointer z-20"
-                aria-label="Close"
+                aria-label={t.close}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -246,7 +252,7 @@ export function MenuList({
               <div className="w-full md:w-1/2 p-8 flex flex-col justify-between gap-6">
                 <div>
                   <span className="text-[10px] text-gold-500 uppercase tracking-widest font-bold">
-                    {selectedItem.category.replace("_", " ")}
+                    {categoryLabels[selectedItem.category]?.[currentLang]}
                   </span>
                   <h3 className="text-xl sm:text-2xl font-serif font-black text-white uppercase mt-2 tracking-wide">
                     {currentLang === "en"
@@ -254,7 +260,7 @@ export function MenuList({
                       : selectedItem.nameFr}
                   </h3>
                   <div className="text-gold-500 font-mono font-bold text-lg mt-2">
-                    {formatPrice(selectedItem.price)}
+                    {dishPrice(selectedItem.price, currentLang)}
                   </div>
 
                   <GoldDivider variant="solid" className="my-4 opacity-30" />
@@ -273,7 +279,7 @@ export function MenuList({
                           key={tag}
                           className="text-[9px] bg-neutral-900 border border-neutral-800 text-gold-500/80 px-2 py-0.5 rounded"
                         >
-                          {tag}
+                          {dietaryLabel(tag, currentLang)}
                         </span>
                       ))}
                     </div>
@@ -284,9 +290,7 @@ export function MenuList({
                 <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t border-neutral-900">
                   {selectedItem.soldOut ? (
                     <p className="flex-1 text-sm text-neutral-300">
-                      {currentLang === "en"
-                        ? "Sold out for now. Please choose another dish."
-                        : "Épuisé pour le moment. Veuillez choisir un autre plat."}
+                      {t.soldOutText}
                     </p>
                   ) : (
                     <>
@@ -297,17 +301,15 @@ export function MenuList({
                         className="flex-1 flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold uppercase tracking-wider py-3.5 rounded-xl shadow-lg hover:scale-105 active:scale-95 transition-all duration-300 cursor-pointer"
                       >
                         <FaWhatsapp className="w-8 h-8 text-white pl-3" />
-                        {currentLang === "en"
-                          ? "Order on WhatsApp"
-                          : "Commander sur WhatsApp"}
+                        {t.order}
                       </a>
                       <Link
-                        href={`/reservations?preorder=${selectedItem.id}`}
+                        href={href(`/reservations?preorder=${selectedItem.id}`)}
                         onClick={closeDetailModal}
                         className="flex-1 flex items-center justify-center gap-2 bg-transparent hover:bg-gold-500/10 border border-gold-500 text-gold-500 text-xs font-bold uppercase tracking-wider py-3.5 rounded-xl shadow-lg hover:scale-105 active:scale-95 transition-all duration-300 cursor-pointer"
                       >
                         <Calendar className="w-4 h-4" />
-                        {currentLang === "en" ? "Book Table" : "Réserver"}
+                        {t.book}
                       </Link>
                     </>
                   )}

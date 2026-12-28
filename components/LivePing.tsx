@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
+import { barePath } from "@/lib/i18n";
 import { PAGE_NAMES, PING_MS } from "@/lib/visitors";
 
 // New on every full page load and never stored, so it cannot follow anyone between visits.
@@ -9,7 +10,8 @@ let sessionId: string | undefined;
 
 /** Tells the dashboard's live counter that this page is open, while it is on screen. */
 export function LivePing() {
-  const page = usePathname();
+  // French and English versions count as the same page
+  const page = barePath(usePathname());
 
   useEffect(() => {
     if (!(page in PAGE_NAMES)) return;

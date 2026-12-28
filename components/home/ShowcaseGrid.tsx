@@ -6,24 +6,26 @@ import { useGSAP } from "@gsap/react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { getCloudinaryImageUrl } from "@/lib/cloudinary";
 import { OptimizedImage } from "@/components/ui/OptimizedImage";
+import { useLang } from "@/components/use-lang";
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(useGSAP, ScrollTrigger);
 }
 
 const images = [
-  { src: getCloudinaryImageUrl("steak"), alt: "Chef preparing dish" },
+  { src: getCloudinaryImageUrl("steak"), alt: { en: "Steak at MyWay Restaurant", fr: "Steak au restaurant MyWay" } },
   {
     src: getCloudinaryImageUrl("twin_cocktail"),
-    alt: "Gourmet meal",
+    alt: { en: "Two cocktails at MyWay Restaurant", fr: "Deux cocktails au restaurant MyWay" },
   },
   {
     src: getCloudinaryImageUrl("salmon"),
-    alt: "Fine dining plate",
+    alt: { en: "Salmon at MyWay Restaurant", fr: "Saumon au restaurant MyWay" },
   },
 ];
 
 export function ShowcaseGrid() {
+  const lang = useLang();
   const container = useRef<HTMLDivElement>(null);
 
   useGSAP(
@@ -56,7 +58,7 @@ export function ShowcaseGrid() {
           >
             <OptimizedImage
               src={img.src}
-              alt={img.alt}
+              alt={img.alt[lang]}
               fill
               sizes="(max-width: 768px) 100vw, 33vw"
               containerClassName="absolute inset-0"
