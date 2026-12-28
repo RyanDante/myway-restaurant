@@ -24,6 +24,11 @@ const bookings = await import("@/app/api/reservations/route");
 const booking = await import("@/app/api/reservations/[id]/route");
 const contact = await import("@/app/api/contact/route");
 const settings = await import("@/app/api/admin/settings/route");
+const auth = await import("@/app/api/admin/auth/route");
+const passcode = await import("@/app/api/admin/passcode/route");
+const staffBookings = await import("@/app/api/admin/reservations/route");
+const menu = await import("@/app/api/menu/route");
+const dish = await import("@/app/api/menu/[id]/route");
 
 const db = createFakeDb();
 let visitor = 0;
@@ -47,14 +52,21 @@ beforeEach(() => {
   vi.useFakeTimers({ now: new Date("2027-01-20T12:30:00Z"), toFake: ["Date"] });
 });
 
-function request(body?: unknown, passcode?: string) {
-  return new Request("http://localhost/api", {
+function request(body?: unknown, cookie = "", query = "") {
+  return new Request(`http://localhost/api${query}`, {
     method: body === undefined ? "GET" : "POST",
     // A new address each test, so the hourly limit does not carry over
-    headers: { "x-forwarded-for": `10.0.0.${visitor}`, ...(passcode && { Authorization: `Bearer ${passcode}` }) },
+    headers: { "x-forwarded-for": `10.0.0.${visitor}`, cookie },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 }
+
+/** Logs in and returns the cookie the browser would send back. */
+async function logIn(passkey = "test-passcode") {
+  const res = await auth.POST(request({ passkey }));
+  return { res, cookie: res.headers.get("set-cookie")?.split(";")[0] ?? "" };
+}
+const withId = (id: string) => ({ params: Promise.resolve({ id }) });
 
 const emails = () =>
   sendMail.mock.calls.map(([mail]) => ({ to: mail.to.address, subject: mail.subject as string }));
@@ -107,10 +119,11 @@ describe("making a booking", () => {
 });
 
 describe("answering a booking", () => {
-  const answer = async (status: string, passcode = "test-passcode") => {
-    const res = await booking.PUT(request({ status }, passcode), { params: Promise.resolve({ id: "b1" }) });
+  const change = async (body: unknown, cookie?: string) => {
+    const res = await booking.PUT(request(body, cookie ?? (await logIn()).cookie), withId("b1"));
     return { status: res.status, body: await res.json() };
   };
+  const answer = (status: string, cookie?: string) => change({ status }, cookie);
   beforeEach(() => db.collection("reservations").doc("b1").set({ ...valid, status: "pending" }));
 
   it("emails the customer once, however often confirm is pressed", async () => {
@@ -133,8 +146,25 @@ describe("answering a booking", () => {
     expect(sendMail).not.toHaveBeenCalled();
   });
 
-  it("needs the passcode, a known status and an existing booking", async () => {
-    expect((await answer("confirmed", "wrong")).status).toBe(401);
+  it("records a no-show without emailing, and only once the time has passed", async () => {
+    await answer("confirmed");
+    sendMail.mockClear();
+    expect((await answer("no_show")).status).toBe(409);
+    await db.collection("reservations").doc("b1").update({ date: "2027-01-20", time: "12:00 PM" });
+    expect((await answer("no_show")).status).toBe(200);
+    expect((await answer("confirmed")).body.customerEmail).toBe("not-sent");
+    expect(sendMail).not.toHaveBeenCalled();
+  });
+
+  it("keeps staff notes out of the customer's email", async () => {
+    expect((await change({ staffNote: "Argued about the bill" })).status).toBe(200);
+    expect(db.rows("reservations").get("b1")).toMatchObject({ staffNote: "Argued about the bill", status: "pending" });
+    await answer("confirmed");
+    expect(JSON.stringify(sendMail.mock.calls)).not.toContain("Argued");
+  });
+
+  it("needs a login, a known status and an existing booking", async () => {
+    expect((await answer("confirmed", "myway_admin=wrong")).status).toBe(401);
     expect((await answer("maybe")).status).toBe(400);
     db.reset();
     expect((await answer("confirmed")).status).toBe(404);
@@ -184,17 +214,165 @@ describe("admin settings", () => {
   };
 
   it("keeps what was saved and refreshes the website", async () => {
-    expect((await settings.PUT(request(changed, "test-passcode"))).status).toBe(200);
+    expect((await settings.PUT(request(changed, (await logIn()).cookie))).status).toBe(200);
     expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
-    const saved = await (await settings.GET(request(undefined, "test-passcode"))).json();
+    const saved = await (await settings.GET(request(undefined, (await logIn()).cookie))).json();
     expect(saved.data).toEqual({ ...changed, whatsappNumber: "237600000000" });
     expect(saved.defaultAlertEmail).toBe("alerts@example.com");
   });
 
-  it("needs the passcode and valid values", async () => {
+  it("needs a login and valid values", async () => {
     expect((await settings.PUT(request(changed))).status).toBe(401);
     expect((await settings.GET(request())).status).toBe(401);
-    expect((await settings.PUT(request({ ...changed, whatsappNumber: "12" }, "test-passcode"))).status).toBe(400);
+    expect((await settings.PUT(request({ ...changed, whatsappNumber: "12" }, (await logIn()).cookie))).status).toBe(400);
     expect(db.rows("settings").size).toBe(0);
+  });
+});
+
+describe("logging in", () => {
+  const wrong = async () => (await auth.POST(request({ passkey: "guess" }))).status;
+  const wait = (minutes: number) => vi.setSystemTime(Date.now() + minutes * 60_000);
+
+  it("gives a cookie that scripts and other websites cannot use, never the passcode", async () => {
+    const { res, cookie } = await logIn();
+    expect(res.status).toBe(200);
+    expect(res.headers.get("set-cookie")).toMatch(/HttpOnly/i);
+    expect(res.headers.get("set-cookie")).toMatch(/SameSite=strict/i);
+    expect(cookie + (await res.text())).not.toContain("test-passcode");
+    expect((await bookings.GET(request(undefined, cookie))).status).toBe(200);
+  });
+
+  it("refuses forged and expired logins", async () => {
+    const { cookie } = await logIn();
+    const forged = cookie.replace(/=\d+/, `=${Date.now() + 9e9}`);
+    expect((await bookings.GET(request(undefined, forged))).status).toBe(401);
+    wait(8 * 24 * 60);
+    expect((await bookings.GET(request(undefined, cookie))).status).toBe(401);
+  });
+
+  it("waits 5 minutes after 5 wrong tries, then 10, then 15", async () => {
+    for (let i = 0; i < 4; i++) expect(await wrong()).toBe(401);
+    for (const minutes of [5, 10, 15]) {
+      expect(await wrong()).toBe(429);
+      // Even the right passcode is refused until the wait is over
+      wait(minutes - 1);
+      expect((await logIn()).res.status).toBe(429);
+      wait(1.1);
+    }
+    expect((await logIn()).res.status).toBe(200);
+    expect(db.rows("loginAttempts").size).toBe(0);
+  });
+
+  it("counts each visitor separately and does not save their address", async () => {
+    for (let i = 0; i < 5; i++) await wrong();
+    expect(JSON.stringify([...db.rows("loginAttempts")])).not.toContain("10.0.0.");
+    visitor++;
+    expect((await logIn()).res.status).toBe(200);
+  });
+
+  it("refuses to log anyone in when tries cannot be counted", async () => {
+    holder.db = { ...db, runTransaction: () => Promise.reject(new Error("down")) };
+    expect((await logIn()).res.status).toBe(503);
+  });
+
+  it("changes the passcode, stores only its hash and logs other devices out", async () => {
+    const { cookie } = await logIn();
+    const next = "a-much-longer-code-7";
+    expect((await passcode.PUT(request({ current: "nope", next }, cookie))).status).toBe(400);
+    const res = await passcode.PUT(request({ current: "test-passcode", next }, cookie));
+    expect(res.status).toBe(200);
+    expect(JSON.stringify([...db.rows("settings")])).not.toContain(next);
+    expect((await bookings.GET(request(undefined, cookie))).status).toBe(401);
+    expect((await logIn(next)).res.status).toBe(200);
+    expect((await logIn()).res.status).toBe(401);
+  });
+});
+
+describe("the admin booking list", () => {
+  it("reports a failure instead of an empty list", async () => {
+    const { cookie } = await logIn();
+    holder.db = { ...db, collection: (name: string) => (name === "reservations" ? null : db.collection(name)) };
+    const res = await bookings.GET(request(undefined, cookie));
+    expect(res.status).toBe(500);
+    expect((await res.json()).data).toBeUndefined();
+  });
+
+  it("can return only what changed", async () => {
+    const { cookie } = await logIn();
+    await db.collection("reservations").doc("old").set({ ...valid, updatedAt: "2027-01-01T00:00:00Z" });
+    await bookings.POST(request(valid));
+    const res = await bookings.GET(request(undefined, cookie, "?since=2027-01-20T12:00:00.000Z"));
+    expect((await res.json()).data).toMatchObject([{ name: "Ada Test", source: "website" }]);
+  });
+});
+
+describe("bookings added by staff", () => {
+  const walkIn = {
+    name: "Walk In",
+    phone: "",
+    email: "",
+    guests: 3,
+    date: "2027-01-20",
+    time: "1:00 PM",
+    specialRequests: "",
+    staffNote: "Table 5",
+    emailCustomer: false,
+  };
+
+  it("saves them as confirmed, even earlier today, without an email", async () => {
+    const res = await staffBookings.POST(request(walkIn, (await logIn()).cookie));
+    expect(res.status).toBe(201);
+    expect((await res.json()).data).toMatchObject({ status: "confirmed", source: "staff", staffNote: "Table 5" });
+    expect(sendMail).not.toHaveBeenCalled();
+  });
+
+  it("emails the guest only when asked", async () => {
+    const { cookie } = await logIn();
+    const res = await staffBookings.POST(request({ ...walkIn, email: "ada@example.com", emailCustomer: true }, cookie));
+    expect((await res.json()).customerEmail).toBe("sent");
+    expect(JSON.stringify(sendMail.mock.calls)).not.toContain("Table 5");
+  });
+
+  it("needs a login, an open day and an address to email", async () => {
+    expect((await staffBookings.POST(request(walkIn))).status).toBe(401);
+    const { cookie } = await logIn();
+    const closed = await staffBookings.POST(request({ ...walkIn, date: "2027-01-25" }, cookie));
+    expect(await closed.json()).toMatchObject({ field: "date" });
+    expect((await staffBookings.POST(request({ ...walkIn, emailCustomer: true }, cookie))).status).toBe(400);
+    expect(db.rows("reservations").size).toBe(0);
+  });
+});
+
+describe("the menu", () => {
+  const ndole = {
+    nameEn: "Ndolé Royale",
+    nameFr: "",
+    descriptionEn: "",
+    descriptionFr: "",
+    price: 5000,
+    category: "local",
+    image: "",
+    dietary: [],
+    featured: false,
+    soldOut: false,
+  };
+
+  it("never replaces a dish that has the same ID", async () => {
+    const { cookie } = await logIn();
+    expect((await menu.POST(request(ndole, cookie))).status).toBe(201);
+    const again = await menu.POST(request({ ...ndole, price: 1 }, cookie));
+    expect(again.status).toBe(409);
+    expect((await again.json()).error).toContain("Ndolé Royale");
+    expect(db.rows("menu").get("ndole-royale")?.price).toBe(5000);
+  });
+
+  it("marks a dish as sold out without touching the rest", async () => {
+    const { cookie } = await logIn();
+    await menu.POST(request(ndole, cookie));
+    expect((await dish.PUT(request({ soldOut: true }, cookie), withId("ndole-royale"))).status).toBe(200);
+    expect(db.rows("menu").get("ndole-royale")).toMatchObject({ soldOut: true, price: 5000 });
+    expect((await dish.PUT(request({ price: "free" }, cookie), withId("ndole-royale"))).status).toBe(400);
+    expect((await dish.PUT(request({ soldOut: true }, cookie), withId("missing"))).status).toBe(404);
+    expect((await dish.PUT(request({ soldOut: false }), withId("ndole-royale"))).status).toBe(401);
   });
 });

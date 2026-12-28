@@ -75,7 +75,7 @@ export async function POST(request: Request) {
 }
 
 export async function GET(req: Request) {
-  const denied = requireAdmin(req);
+  const denied = await requireAdmin(req);
   if (denied) return denied;
 
   try {

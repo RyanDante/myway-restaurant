@@ -1,44 +1,37 @@
-"use client";
+/** Fired when the server says the login has ended. */
+export const LOGGED_OUT_EVENT = "myway-admin-logged-out";
 
-import { useSyncExternalStore } from "react";
-
-const KEY = "admin_token";
-const listeners = new Set<() => void>();
-
-const getToken = () => localStorage.getItem(KEY);
-
-export function saveToken(token: string) {
-  localStorage.setItem(KEY, token);
-  listeners.forEach((listener) => listener());
+/** Carries the server's explanation, and which form field it is about. */
+export class AdminError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly field?: string,
+  ) {
+    super(message);
+  }
 }
 
-export function clearToken() {
-  localStorage.removeItem(KEY);
-  listeners.forEach((listener) => listener());
+/** Calls an admin address and returns its answer. Throws an AdminError that can be shown to staff. */
+export async function adminApi<T>(url: string, method = "GET", body?: unknown): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method,
+      cache: "no-store",
+      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new AdminError("Could not reach the website. Check your connection and try again.", 0);
+  }
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    if (res.status === 401) window.dispatchEvent(new Event(LOGGED_OUT_EVENT));
+    throw new AdminError(data?.error || "Something went wrong. Please try again.", res.status, data?.field);
+  }
+  return data as T;
 }
 
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  // Fires when another tab logs in or out
-  window.addEventListener("storage", listener);
-  return () => {
-    listeners.delete(listener);
-    window.removeEventListener("storage", listener);
-  };
-}
-
-/** The saved passcode, or null when logged out. */
-export function useAdminToken(): string | null {
-  return useSyncExternalStore(subscribe, getToken, () => null);
-}
-
-/** fetch with the saved passcode attached. */
-export function adminFetch(url: string, init: RequestInit = {}): Promise<Response> {
-  return fetch(url, {
-    ...init,
-    headers: {
-      ...(init.body ? { "Content-Type": "application/json" } : {}),
-      Authorization: `Bearer ${getToken() ?? ""}`,
-    },
-  });
-}
+export const errorText = (error: unknown) =>
+  error instanceof AdminError ? error.message : "Something went wrong. Please try again.";

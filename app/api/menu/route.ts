@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { db } from "@/lib/firebase";
-import { FALLBACK_MENU } from "@/lib/constants";
+import { FALLBACK_MENU, type MenuItem } from "@/lib/constants";
+import { newMenuItemSchema } from "@/lib/validations";
 
 export async function GET() {
   try {
@@ -31,39 +32,50 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    const denied = requireAdmin(req);
+    const denied = await requireAdmin(req);
     if (denied) return denied;
 
     if (!db) {
       return NextResponse.json({ error: "Firebase not configured" }, { status: 500 });
     }
 
-    const body = await req.json();
-    const { nameEn, nameFr, descriptionEn, descriptionFr, price, category, image, dietary, featured } = body;
-
-    if (!nameEn || !price || !category) {
-      return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
+    const parsed = newMenuItemSchema.safeParse(await req.json());
+    if (!parsed.success) {
+      return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
     }
 
-    // Generate a URL-safe ID if not provided
-    const docId = body.id || nameEn.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    const { id: givenId, ...fields } = parsed.data;
+    const id =
+      givenId ||
+      fields.nameEn
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
+    if (!id) {
+      return NextResponse.json({ error: "Enter a dish ID, because the name has no plain letters." }, { status: 400 });
+    }
 
-    const newItem = {
-      id: docId,
-      nameEn,
-      nameFr: nameFr || nameEn,
-      descriptionEn: descriptionEn || "",
-      descriptionFr: descriptionFr || "",
-      price: Number(price),
-      category,
-      image: image || "",
-      dietary: dietary || [],
-      featured: !!featured,
-    };
+    const item: MenuItem = { ...fields, id, nameFr: fields.nameFr || fields.nameEn };
+    const docRef = db.collection("menu").doc(id);
+    // Never writes over a dish that is already there
+    const existing = await db.runTransaction(async (transaction) => {
+      const doc = await transaction.get(docRef);
+      if (doc.exists) return doc.data() as MenuItem;
+      transaction.set(docRef, item);
+      return null;
+    });
+    if (existing) {
+      return NextResponse.json(
+        {
+          error: `The ID "${id}" already belongs to "${existing.nameEn}". Nothing was changed. Edit that dish, or enter a different dish ID.`,
+        },
+        { status: 409 },
+      );
+    }
 
-    await db.collection("menu").doc(docId).set(newItem);
-
-    return NextResponse.json({ success: true, data: newItem });
+    return NextResponse.json({ success: true, data: item }, { status: 201 });
   } catch (error) {
     console.error("Failed to add menu item:", error);
     return NextResponse.json({ error: "Could not add the menu item. Please try again." }, { status: 500 });

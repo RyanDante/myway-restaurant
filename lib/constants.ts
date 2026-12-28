@@ -38,6 +38,12 @@ export const RESERVATION_SLOTS = [
   "10:00 PM",
 ];
 
+/** Staff can also write down walk-ins and calls for any half hour while the restaurant is open. */
+export const STAFF_SLOTS = Array.from({ length: 24 }, (_, index) => {
+  const hour = Math.floor(index / 2);
+  return `${hour || 12}:${index % 2 ? "30" : "00"} PM`;
+});
+
 export interface MenuItem {
   id: string;
   nameEn: string;
@@ -49,6 +55,7 @@ export interface MenuItem {
   image?: string; // Cloudinary public ID
   dietary?: string[];
   featured?: boolean;
+  soldOut?: boolean;
 }
 
 export { FALLBACK_MENU };

@@ -35,6 +35,7 @@ database and a fake mail server, so they never touch real bookings or send email
 - Opening hours: `lib/hours.ts` (used by every page, the booking form and search engines)
 - Website address: `SITE_URL` in `lib/constants.ts`
 - Bookings open or closed, customer emails, WhatsApp number, alert address: the admin Settings tab
+- Admin passcode: the admin Settings tab. `ADMIN_PASSKEY` only works until one is set there; to reset a forgotten one, delete `settings/admin` in Firestore
 
 ## Learn More
 
