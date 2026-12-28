@@ -2,6 +2,8 @@
 
 import React, { useState } from "react";
 import { type MenuItem } from "@/lib/constants";
+import { formatPrice } from "@/lib/utils";
+import { useSiteSettings } from "@/components/SiteSettingsProvider";
 import { getCloudinaryImageUrl } from "@/lib/cloudinary";
 import { OptimizedImage } from "@/components/ui/OptimizedImage";
 import { GoldDivider } from "@/components/ui/GoldDivider";
@@ -29,6 +31,8 @@ export function MenuList({
 }: MenuListProps) {
   const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null);
 
+  const { whatsappNumber } = useSiteSettings();
+
   const closeDetailModal = () => setSelectedItem(null);
 
   // Generate WhatsApp order message link
@@ -36,9 +40,9 @@ export function MenuList({
     const itemName = currentLang === "en" ? item.nameEn : item.nameFr;
     const imageUrl = getCloudinaryImageUrl(item.image || "logo");
     const msg = encodeURIComponent(
-      `Hello MyWay, I would like to order the delicious:\n\n*${itemName}*\nPrice: *${item.price.toLocaleString()} XOF*\n\nPreview Image: ${imageUrl}`,
+      `Hello MyWay, I would like to order the delicious:\n\n*${itemName}*\nPrice: *${formatPrice(item.price)}*\n\nPreview Image: ${imageUrl}`,
     );
-    return `https://wa.me/237651371800?text=${msg}`;
+    return `https://wa.me/${whatsappNumber}?text=${msg}`;
   };
 
   return (
@@ -95,7 +99,7 @@ export function MenuList({
                             {currentLang === "en" ? item.nameEn : item.nameFr}
                           </h3>
                           <span className="text-gold-500 font-mono text-sm font-bold shrink-0">
-                            {item.price.toLocaleString()} XOF
+                            {formatPrice(item.price)}
                           </span>
                         </div>
                         <p className="text-sm text-neutral-400 font-light leading-relaxed mb-4 line-clamp-3">
@@ -150,7 +154,7 @@ export function MenuList({
                         </h3>
                         <div className="hidden sm:block border-b border-dotted border-neutral-800 flex-1 mx-4 h-px" />
                         <span className="text-xs sm:text-sm font-bold text-gold-500 font-mono shrink-0">
-                          {item.price.toLocaleString()} XOF
+                          {formatPrice(item.price)}
                         </span>
                       </div>
                       <p className="text-sm text-neutral-400 font-light line-clamp-2 leading-relaxed">
@@ -237,7 +241,7 @@ export function MenuList({
                       : selectedItem.nameFr}
                   </h3>
                   <div className="text-gold-500 font-mono font-bold text-lg mt-2">
-                    {selectedItem.price.toLocaleString()} XOF
+                    {formatPrice(selectedItem.price)}
                   </div>
 
                   <GoldDivider variant="solid" className="my-4 opacity-30" />

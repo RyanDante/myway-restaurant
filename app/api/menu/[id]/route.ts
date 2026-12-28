@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
+import type { MenuItem } from "@/lib/constants";
 import { db } from "@/lib/firebase";
 
 export async function PUT(
@@ -17,7 +18,7 @@ export async function PUT(
     const { id } = await params;
     const body = await req.json();
 
-    const updatedData: any = {};
+    const updatedData: Partial<Omit<MenuItem, "id">> = {};
     if (body.nameEn !== undefined) updatedData.nameEn = body.nameEn;
     if (body.nameFr !== undefined) updatedData.nameFr = body.nameFr;
     if (body.descriptionEn !== undefined) updatedData.descriptionEn = body.descriptionEn;
@@ -32,9 +33,9 @@ export async function PUT(
     await docRef.update(updatedData);
 
     return NextResponse.json({ success: true, data: { id, ...updatedData } });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Failed to edit menu item:", error);
-    return NextResponse.json({ error: error.message || "Internal server error" }, { status: 500 });
+    return NextResponse.json({ error: "Could not save the menu item. Please try again." }, { status: 500 });
   }
 }
 
@@ -54,8 +55,8 @@ export async function DELETE(
     await db.collection("menu").doc(id).delete();
 
     return NextResponse.json({ success: true, message: `Document ${id} deleted successfully` });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Failed to delete menu item:", error);
-    return NextResponse.json({ error: error.message || "Internal server error" }, { status: 500 });
+    return NextResponse.json({ error: "Could not delete the menu item. Please try again." }, { status: 500 });
   }
 }

@@ -13,9 +13,7 @@ export function formatDate(date: string | Date): string {
   });
 }
 
-export function formatCurrency(amount: number): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-  }).format(amount);
+/** Central African CFA francs, written the way prices are shown in Cameroon. */
+export function formatPrice(amount: number): string {
+  return `${amount.toLocaleString('en-US')} FCFA`;
 }

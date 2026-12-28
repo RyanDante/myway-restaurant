@@ -1,16 +1,18 @@
 import { FALLBACK_MENU } from "./fallback-menu";
 
+/** Change this once mywayrestaurant.org points at the site. Used for links, search engines and emails. */
+export const SITE_URL = "https://myway-restaurant.vercel.app";
+
 export const RESTAURANT_INFO = {
   name: "MyWay",
   tagline: "A Symphony of Luxury and Taste",
   address: "Molyko, UB Junction, Lacave Building, Buea, Cameroon",
   phone: "+237 6 51 37 18 00",
   email: "emperordante123@gmail.com",
-  whatsapp: "https://wa.me/237651371800",
-  hours: {
-    weekdays: "12:00 PM - 11:00 PM",
-    weekends: "12:00 PM - 12:00 AM",
-  },
+  privacyEmail: "privacy@mywayrestaurant.org",
+  accessibilityEmail: "accessibility@mywayrestaurant.org",
+  /** Digits only, with the country code. The admin settings page can override it. */
+  whatsappNumber: "237651371800",
   socials: {
     instagram: "https://instagram.com/myway_restaurant",
     facebook: "https://facebook.com/myway_restaurant",

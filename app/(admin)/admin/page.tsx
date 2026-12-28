@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import Image from "next/image";
 import {
   BarChart3,
   UtensilsCrossed,
@@ -11,6 +12,7 @@ import {
   Edit,
   Trash2,
   Lock,
+  Mail,
   LogOut,
   Check,
   X,
@@ -21,18 +23,25 @@ import {
   Clock,
   Eye,
 } from "lucide-react";
+import { MessagesPanel } from "@/components/admin/MessagesPanel";
+import { SettingsPanel } from "@/components/admin/SettingsPanel";
+import { adminFetch, clearToken, saveToken, useAdminToken } from "@/lib/admin-session";
 import { MenuItem } from "@/lib/constants";
+import { parseGuestOrders } from "@/lib/email-templates";
+import { formatBookingDate } from "@/lib/hours";
+import { formatPrice } from "@/lib/utils";
+import type { Reservation } from "@/types";
 
 export default function AdminDashboard() {
   // Authentication states
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const isAuthenticated = useAdminToken() !== null;
   const [passkeyInput, setPasskeyInput] = useState("");
   const [authError, setAuthError] = useState("");
   const [isLoadingAuth, setIsLoadingAuth] = useState(false);
 
   // Tab State
   const [activeTab, setActiveTab] = useState<
-    "analytics" | "menu" | "reservations" | "settings"
+    "analytics" | "menu" | "reservations" | "messages" | "settings"
   >("analytics");
 
   // Menu catalog state
@@ -42,11 +51,12 @@ export default function AdminDashboard() {
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState("all");
 
   // Reservation requests state
-  const [reservations, setReservations] = useState<any[]>([]);
+  const [reservations, setReservations] = useState<Reservation[]>([]);
   const [loadingReservations, setLoadingReservations] = useState(false);
-  const [selectedReservation, setSelectedReservation] = useState<any | null>(
-    null,
-  );
+  const [selectedReservation, setSelectedReservation] = useState<Reservation | null>(null);
+
+  const [bookingNotice, setBookingNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   // Add/Edit Modals
   const [isMenuModalOpen, setIsMenuModalOpen] = useState(false);
@@ -66,13 +76,6 @@ export default function AdminDashboard() {
   const [formFeatured, setFormFeatured] = useState(false);
   const [formError, setFormError] = useState("");
   const [isSubmittingForm, setIsSubmittingForm] = useState(false);
-
-  // General Settings
-  const [restaurantStatus, setRestaurantStatus] = useState("open");
-  const [supportPhone, setSupportPhone] = useState("+237 6 51 37 18 00");
-  const [supportEmail, setSupportEmail] = useState("emperordante123@gmail.com");
-  const [sendConfirmationEmail, setSendConfirmationEmail] = useState(true);
-  const [settingsMessage, setSettingsMessage] = useState("");
 
   // Categories list
   const categories = [
@@ -95,16 +98,8 @@ export default function AdminDashboard() {
     { key: "spirits_liqueurs", label: "Spirits & Liqueurs" },
   ];
 
-  // Load auth state from session
-  useEffect(() => {
-    const savedToken = localStorage.getItem("admin_token");
-    if (savedToken) {
-      setIsAuthenticated(true);
-    }
-  }, []);
-
   // Fetch Menu Items
-  const loadMenu = async () => {
+  const loadMenu = useCallback(async () => {
     setLoadingMenu(true);
     try {
       const res = await fetch("/api/menu");
@@ -115,21 +110,17 @@ export default function AdminDashboard() {
     } finally {
       setLoadingMenu(false);
     }
-  };
+  }, []);
 
   // Fetch Reservations
-  const loadReservations = async () => {
+  const loadReservations = useCallback(async () => {
     setLoadingReservations(true);
     try {
-      const token = localStorage.getItem("admin_token") || "";
-      const res = await fetch("/api/reservations", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await adminFetch("/api/reservations");
       const data = await res.json();
       if (res.status === 401 || res.status === 503) {
         // Saved passcode is no longer valid: return to the login screen
-        localStorage.removeItem("admin_token");
-        setIsAuthenticated(false);
+        clearToken();
         setAuthError(
           res.status === 401
             ? "Your session is no longer valid. Please log in again."
@@ -143,15 +134,17 @@ export default function AdminDashboard() {
     } finally {
       setLoadingReservations(false);
     }
-  };
+  }, []);
 
   // Fetch resources on authenticate
   useEffect(() => {
     if (isAuthenticated) {
-      loadMenu();
-      loadReservations();
+      // Loading starts here, when the login is known
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      void loadMenu();
+      void loadReservations();
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, loadMenu, loadReservations]);
 
   // Handle Login submission
   const handleLoginSubmit = async (e: React.FormEvent) => {
@@ -168,13 +161,11 @@ export default function AdminDashboard() {
       const data = await res.json();
 
       if (data.success && data.token) {
-        localStorage.setItem("admin_token", data.token);
-        setIsAuthenticated(true);
+        saveToken(data.token);
       } else {
         setAuthError(data.error || "Incorrect admin credentials.");
       }
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    } catch (err) {
+    } catch {
       setAuthError("Failed to authenticate with backend.");
     } finally {
       setIsLoadingAuth(false);
@@ -183,8 +174,7 @@ export default function AdminDashboard() {
 
   // Handle Logout
   const handleLogout = () => {
-    localStorage.removeItem("admin_token");
-    setIsAuthenticated(false);
+    clearToken();
     setPasskeyInput("");
   };
 
@@ -261,18 +251,12 @@ export default function AdminDashboard() {
       featured: formFeatured,
     };
 
-    const token = localStorage.getItem("admin_token") || "";
-
     try {
       const url = editingItem ? `/api/menu/${editingItem.id}` : "/api/menu";
       const method = editingItem ? "PUT" : "POST";
 
-      const res = await fetch(url, {
+      const res = await adminFetch(url, {
         method,
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
         body: JSON.stringify(payload),
       });
 
@@ -283,7 +267,7 @@ export default function AdminDashboard() {
       } else {
         setFormError(data.error || "An error occurred while saving the item.");
       }
-    } catch (err) {
+    } catch {
       setFormError("Failed to make request.");
     } finally {
       setIsSubmittingForm(false);
@@ -299,14 +283,8 @@ export default function AdminDashboard() {
     )
       return;
 
-    const token = localStorage.getItem("admin_token") || "";
     try {
-      const res = await fetch(`/api/menu/${id}`, {
-        method: "DELETE",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const res = await adminFetch(`/api/menu/${id}`, { method: "DELETE" });
 
       const data = await res.json();
       if (res.ok && data.success) {
@@ -314,50 +292,53 @@ export default function AdminDashboard() {
       } else {
         alert(data.error || "Failed to delete item.");
       }
-    } catch (err) {
+    } catch {
       alert("Failed to delete item.");
     }
   };
 
-  // Update Reservation Status
+  // Confirm or cancel a booking. The server emails the customer.
   const handleUpdateReservationStatus = async (
-    id: string,
-    newStatus: string,
+    booking: Reservation,
+    status: "confirmed" | "cancelled",
   ) => {
-    const token = localStorage.getItem("admin_token") || "";
-    try {
-      const res = await fetch(`/api/reservations/${id}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ status: newStatus }),
-      });
+    if (
+      status === "cancelled" &&
+      !confirm(`Cancel ${booking.name}'s booking? If customer emails are on, they will be told by email.`)
+    )
+      return;
 
+    setBookingNotice(null);
+    setUpdatingId(booking.id);
+    try {
+      const res = await adminFetch(`/api/reservations/${booking.id}`, {
+        method: "PUT",
+        body: JSON.stringify({ status }),
+      });
       const data = await res.json();
-      if (res.ok && data.success) {
-        setReservations((prev) =>
-          prev.map((resv) =>
-            resv.id === id || resv.$id === id
-              ? { ...resv, status: newStatus }
-              : resv,
-          ),
-        );
-        if (
-          selectedReservation &&
-          (selectedReservation.id === id || selectedReservation.$id === id)
-        ) {
-          setSelectedReservation((prev: any) => ({
-            ...prev,
-            status: newStatus,
-          }));
-        }
-      } else {
-        alert(data.error || "Failed to update reservation status.");
+      if (!res.ok || !data.success) {
+        setBookingNotice({ ok: false, text: data.error || "Failed to update the booking." });
+        return;
       }
-    } catch (err) {
-      alert("Failed to update reservation status.");
+
+      setReservations((prev) =>
+        prev.map((resv) => (resv.id === booking.id ? { ...resv, status } : resv)),
+      );
+      const result = `${booking.name}'s booking is ${status}.`;
+      setBookingNotice(
+        data.customerEmail === "sent"
+          ? { ok: true, text: `${result} We emailed ${booking.email}.` }
+          : data.customerEmail === "failed"
+            ? { ok: false, text: `${result} The email could not be sent, so please call ${booking.phone}.` }
+            : { ok: true, text: `${result} No email was sent.` },
+      );
+    } catch {
+      setBookingNotice({
+        ok: false,
+        text: "Could not reach the server. Press Sync Log to see whether the booking changed.",
+      });
+    } finally {
+      setUpdatingId(null);
     }
   };
 
@@ -365,38 +346,25 @@ export default function AdminDashboard() {
   const handleDeleteReservation = async (id: string) => {
     if (
       !confirm(
-        "Are you sure you want to permanently delete this reservation request?",
+        "Permanently delete this booking? The customer is not told. To let them know, cancel it first.",
       )
     )
       return;
 
-    const token = localStorage.getItem("admin_token") || "";
     try {
-      const res = await fetch(`/api/reservations/${id}`, {
-        method: "DELETE",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const res = await adminFetch(`/api/reservations/${id}`, { method: "DELETE" });
 
       const data = await res.json();
       if (res.ok && data.success) {
         setReservations((prev) =>
-          prev.filter((resv) => resv.id !== id && resv.$id !== id),
+          prev.filter((resv) => resv.id !== id),
         );
       } else {
         alert(data.error || "Failed to delete reservation.");
       }
-    } catch (err) {
+    } catch {
       alert("Failed to delete reservation.");
     }
-  };
-
-  // Save Settings
-  const handleSaveSettings = (e: React.FormEvent) => {
-    e.preventDefault();
-    setSettingsMessage("Settings saved successfully!");
-    setTimeout(() => setSettingsMessage(""), 3000);
   };
 
   // Filter menu items based on inputs
@@ -416,9 +384,6 @@ export default function AdminDashboard() {
   const featuredItemsCount = menuItems.filter((i) => i.featured).length;
   const pendingBookings = reservations.filter(
     (r) => r.status === "pending" || !r.status,
-  ).length;
-  const confirmedBookings = reservations.filter(
-    (r) => r.status === "confirmed",
   ).length;
 
   if (!isAuthenticated) {
@@ -537,6 +502,17 @@ export default function AdminDashboard() {
               {pendingBookings}
             </span>
           )}
+        </button>
+        <button
+          onClick={() => setActiveTab("messages")}
+          className={`flex items-center gap-2 px-5 py-3 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-300 cursor-pointer ${
+            activeTab === "messages"
+              ? "bg-gold-500 text-black font-black"
+              : "bg-neutral-950 hover:bg-neutral-900 border border-neutral-900 text-neutral-400"
+          }`}
+        >
+          <Mail className="w-4 h-4" />
+          Messages
         </button>
         <button
           onClick={() => setActiveTab("settings")}
@@ -899,10 +875,13 @@ export default function AdminDashboard() {
                         {/* Image Preview Block */}
                         <div className="relative h-44 bg-neutral-900 w-full flex items-center justify-center overflow-hidden">
                           {imageUrl ? (
-                            <img
+                            <Image
                               src={imageUrl}
                               alt={item.nameEn}
-                              className="w-full h-full object-cover group-hover:scale-105 transition-all duration-500"
+                              fill
+                              // Staff can enter any image address, not only hosts in next.config.ts
+                              unoptimized
+                              className="object-cover group-hover:scale-105 transition-all duration-500"
                               onError={(e) => {
                                 (e.target as HTMLElement).style.display =
                                   "none";
@@ -973,7 +952,7 @@ export default function AdminDashboard() {
 
                           <div className="pt-3 border-t border-neutral-900 flex justify-between items-center">
                             <span className="font-extrabold text-gold-500 text-sm">
-                              {item.price.toLocaleString()} FCFA
+                              {formatPrice(item.price)}
                             </span>
 
                             <div className="flex gap-1">
@@ -1021,6 +1000,19 @@ export default function AdminDashboard() {
               </button>
             </div>
 
+            {bookingNotice && (
+              <p
+                role="status"
+                className={`text-xs py-3 px-4 rounded-xl border ${
+                  bookingNotice.ok
+                    ? "bg-emerald-950/20 border-emerald-900/50 text-emerald-500"
+                    : "bg-red-950/20 border-red-900/50 text-red-400"
+                }`}
+              >
+                {bookingNotice.text}
+              </p>
+            )}
+
             {/* Reservations Grid */}
             <div className="bg-neutral-950/80 border border-neutral-900 rounded-2xl overflow-hidden">
               {loadingReservations ? (
@@ -1049,15 +1041,17 @@ export default function AdminDashboard() {
                     </thead>
                     <tbody className="divide-y divide-neutral-900/60 text-sm">
                       {reservations.map((resv) => {
-                        const guestOrdersParsed = resv.guestOrders
-                          ? typeof resv.guestOrders === "string"
-                            ? JSON.parse(resv.guestOrders)
-                            : resv.guestOrders
+                        const hasGuestOrders =
+                          resv.preorderType === "different" &&
+                          parseGuestOrders(resv.guestOrders).length > 0;
+                        const sharedDish = resv.preorderedFood
+                          ? menuItems.find(({ id }) => id === resv.preorderedFood)?.nameEn ||
+                            resv.preorderedFood
                           : null;
 
                         return (
                           <tr
-                            key={resv.$id || resv.id}
+                            key={resv.id}
                             className="hover:bg-neutral-900/30 transition-all"
                           >
                             <td className="py-4 px-6">
@@ -1075,7 +1069,7 @@ export default function AdminDashboard() {
                             </td>
                             <td className="py-4 px-6">
                               <div className="text-white font-medium">
-                                {resv.date}
+                                {formatBookingDate(resv.date)}
                               </div>
                               <div className="text-xs text-neutral-500 mt-0.5">
                                 {resv.time}
@@ -1085,12 +1079,12 @@ export default function AdminDashboard() {
                               {resv.guests}
                             </td>
                             <td className="py-4 px-6">
-                              {resv.preorderedFood ? (
+                              {sharedDish || hasGuestOrders ? (
                                 <div className="space-y-1">
                                   <div className="text-xs text-gold-500 font-bold uppercase tracking-wider">
-                                    {resv.preorderedFood}
+                                    {sharedDish || "Custom choices"}
                                   </div>
-                                  {guestOrdersParsed && (
+                                  {hasGuestOrders && (
                                     <button
                                       onClick={() =>
                                         setSelectedReservation(resv)
@@ -1125,13 +1119,11 @@ export default function AdminDashboard() {
                               {resv.status !== "confirmed" && (
                                 <button
                                   onClick={() =>
-                                    handleUpdateReservationStatus(
-                                      resv.id || resv.$id,
-                                      "confirmed",
-                                    )
+                                    handleUpdateReservationStatus(resv, "confirmed")
                                   }
+                                  disabled={updatingId !== null}
                                   className="inline-flex p-1.5 bg-emerald-950 text-emerald-500 hover:bg-emerald-600 hover:text-black border border-emerald-900/50 rounded-lg hover:scale-105 active:scale-95 transition-all cursor-pointer"
-                                  title="Confirm Reservation"
+                                  title="Confirm and email the customer"
                                 >
                                   <Check className="w-4 h-4" />
                                 </button>
@@ -1139,20 +1131,18 @@ export default function AdminDashboard() {
                               {resv.status !== "cancelled" && (
                                 <button
                                   onClick={() =>
-                                    handleUpdateReservationStatus(
-                                      resv.id || resv.$id,
-                                      "cancelled",
-                                    )
+                                    handleUpdateReservationStatus(resv, "cancelled")
                                   }
+                                  disabled={updatingId !== null}
                                   className="inline-flex p-1.5 bg-red-950 text-red-500 hover:bg-red-600 hover:text-white border border-red-900/50 rounded-lg hover:scale-105 active:scale-95 transition-all cursor-pointer"
-                                  title="Cancel Reservation"
+                                  title="Cancel and email the customer"
                                 >
                                   <X className="w-4 h-4" />
                                 </button>
                               )}
                               <button
                                 onClick={() =>
-                                  handleDeleteReservation(resv.id || resv.$id)
+                                  handleDeleteReservation(resv.id)
                                 }
                                 className="inline-flex p-1.5 bg-neutral-900 text-neutral-400 hover:bg-red-600 hover:text-white border border-neutral-855 rounded-lg hover:scale-105 active:scale-95 transition-all cursor-pointer"
                                 title="Delete Booking"
@@ -1174,90 +1164,9 @@ export default function AdminDashboard() {
         {/* ========================================================= */}
         {/* SETTINGS PANEL TAB */}
         {/* ========================================================= */}
-        {activeTab === "settings" && (
-          <div className="max-w-2xl bg-neutral-950/80 border border-neutral-900 p-8 rounded-2xl shadow-md animate-fadeIn">
-            <h3 className="text-sm font-bold uppercase tracking-wider text-white mb-6 pb-2 border-b border-neutral-900">
-              General System Configurations
-            </h3>
+        {activeTab === "settings" && <SettingsPanel />}
 
-            <form onSubmit={handleSaveSettings} className="space-y-6">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                <div>
-                  <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">
-                    Restaurant Status
-                  </label>
-                  <select
-                    value={restaurantStatus}
-                    onChange={(e) => setRestaurantStatus(e.target.value)}
-                    className="w-full bg-neutral-900 border border-neutral-800 text-white px-4 py-3 rounded-xl focus:outline-none focus:border-gold-500 outline-none cursor-pointer text-sm"
-                  >
-                    <option value="open">Open (Accepting Bookings)</option>
-                    <option value="closed">Closed (Maintenance Mode)</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">
-                    Send Client Email Confirmations (Gmail / Resend)
-                  </label>
-                  <div className="flex items-center mt-3">
-                    <input
-                      type="checkbox"
-                      checked={sendConfirmationEmail}
-                      onChange={(e) =>
-                        setSendConfirmationEmail(e.target.checked)
-                      }
-                      className="w-4 h-4 accent-gold-500 rounded border-neutral-800 text-black cursor-pointer"
-                    />
-                    <span className="text-xs text-neutral-300 ml-2">
-                      Enable automatic transactional emails
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">
-                  WhatsApp Support Phone Number
-                </label>
-                <input
-                  type="text"
-                  value={supportPhone}
-                  onChange={(e) => setSupportPhone(e.target.value)}
-                  className="w-full bg-neutral-900 border border-neutral-800 text-white px-4 py-3 rounded-xl focus:outline-none focus:border-gold-500 text-sm font-mono"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">
-                  Restaurant Administrator Alert Email
-                </label>
-                <input
-                  type="email"
-                  value={supportEmail}
-                  onChange={(e) => setSupportEmail(e.target.value)}
-                  className="w-full bg-neutral-900 border border-neutral-800 text-white px-4 py-3 rounded-xl focus:outline-none focus:border-gold-500 text-sm font-mono"
-                />
-              </div>
-
-              {settingsMessage && (
-                <div className="flex items-center gap-2 bg-emerald-950/20 border border-emerald-900/50 text-emerald-500 text-xs py-3 px-4 rounded-xl">
-                  <Check className="w-4 h-4" />
-                  <span>{settingsMessage}</span>
-                </div>
-              )}
-
-              <div className="pt-4 border-t border-neutral-900">
-                <button
-                  type="submit"
-                  className="bg-gold-500 hover:bg-gold-450 text-black font-bold uppercase tracking-wider text-xs py-3.5 px-6 rounded-xl hover:scale-105 active:scale-95 transition-all cursor-pointer"
-                >
-                  Save Settings
-                </button>
-              </div>
-            </form>
-          </div>
-        )}
+        {activeTab === "messages" && <MessagesPanel />}
       </div>
 
       {/* ========================================================= */}
@@ -1518,46 +1427,22 @@ export default function AdminDashboard() {
                 <thead>
                   <tr className="bg-neutral-900/50 border-b border-neutral-900 text-neutral-400 font-bold uppercase tracking-wider">
                     <th className="py-3 px-4">Guest</th>
-                    <th className="py-3 px-4">Food Pre-order Choice</th>
+                    <th className="py-3 px-4">Pre-order Choice</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-neutral-900/50">
-                  {(() => {
-                    const guestOrdersParsed = selectedReservation.guestOrders
-                      ? typeof selectedReservation.guestOrders === "string"
-                        ? JSON.parse(selectedReservation.guestOrders)
-                        : selectedReservation.guestOrders
-                      : null;
-
-                    if (
-                      !guestOrdersParsed ||
-                      Object.keys(guestOrdersParsed).length === 0
-                    ) {
-                      return (
-                        <tr>
-                          <td
-                            colSpan={2}
-                            className="py-4 px-4 text-center text-neutral-500 italic"
-                          >
-                            No individual guest orders mapped.
-                          </td>
-                        </tr>
-                      );
-                    }
-
-                    return Object.entries(guestOrdersParsed).map(
-                      ([key, val]: any) => (
-                        <tr key={key} className="hover:bg-neutral-900/10">
-                          <td className="py-3 px-4 text-neutral-300 font-medium">
-                            Guest #{Number(key) + 1}
-                          </td>
-                          <td className="py-3 px-4 text-gold-500 font-semibold">
-                            {val}
-                          </td>
-                        </tr>
-                      ),
-                    );
-                  })()}
+                  {parseGuestOrders(selectedReservation.guestOrders).map(
+                    ({ guest, food, drink }) => (
+                      <tr key={guest} className="hover:bg-neutral-900/10">
+                        <td className="py-3 px-4 text-neutral-300 font-medium">
+                          Guest #{guest}
+                        </td>
+                        <td className="py-3 px-4 text-gold-500 font-semibold">
+                          {[food?.nameEn, drink?.nameEn].filter(Boolean).join(" + ")}
+                        </td>
+                      </tr>
+                    ),
+                  )}
                 </tbody>
               </table>
             </div>

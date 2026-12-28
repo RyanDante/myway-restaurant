@@ -46,7 +46,7 @@ export default function TermsConditionsPage() {
             3. Menu Items & Pricing
           </h2>
           <p>
-            Prices for food items and drinks are displayed in Cameroonian Francs (XOF) on the Menu. We make every effort to keep details updated, but we reserve the right to alter menu lists, pricing, and availability without prior warning.
+            Prices for food items and drinks are displayed in Central African CFA francs (FCFA, currency code XAF) on the Menu. We make every effort to keep details updated, but we reserve the right to alter menu lists, pricing, and availability without prior warning.
           </p>
         </section>
 

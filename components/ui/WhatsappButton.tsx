@@ -1,15 +1,19 @@
+"use client";
+
 import React from 'react';
 import { FaWhatsapp } from 'react-icons/fa6';
-import { RESTAURANT_INFO } from '@/lib/constants';
+import { useSiteSettings } from '@/components/SiteSettingsProvider';
 
 interface WhatsappButtonProps {
   className?: string;
 }
 
 export function WhatsappButton({ className = '' }: WhatsappButtonProps) {
+  const { whatsappNumber } = useSiteSettings();
+
   return (
     <a
-      href={RESTAURANT_INFO.whatsapp}
+      href={`https://wa.me/${whatsappNumber}`}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Chat on WhatsApp"

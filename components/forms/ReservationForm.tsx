@@ -1,7 +1,12 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { RESERVATION_SLOTS, FALLBACK_MENU } from "@/lib/constants";
+import React, { useState } from "react";
+import Link from "next/link";
+import { RESERVATION_SLOTS, FALLBACK_MENU, RESTAURANT_INFO } from "@/lib/constants";
+import { dateError, formatBookingDate, restaurantNow, slotHasPassed } from "@/lib/hours";
+import { formatPrice } from "@/lib/utils";
+import { useSiteSettings } from "@/components/SiteSettingsProvider";
+import { SuccessDialog } from "@/components/ui/SuccessDialog";
 import { reservationSchema, type ReservationInput } from "@/lib/validations";
 import { useSearchParams } from "next/navigation";
 import { Utensils, GlassWater, Receipt, ChevronDown } from "lucide-react";
@@ -14,7 +19,9 @@ interface GuestOrder {
 
 export function ReservationForm() {
   const searchParams = useSearchParams();
-  const preorderParam = searchParams.get("preorder");
+  const { bookingsOpen } = useSiteSettings();
+  // Set when the visitor came from a dish on the menu page
+  const preorderedItem = FALLBACK_MENU.find((item) => item.id === searchParams.get("preorder"));
 
   const [formData, setFormData] = useState<ReservationInput>({
     name: "",
@@ -24,8 +31,8 @@ export function ReservationForm() {
     date: "",
     time: RESERVATION_SLOTS[0],
     specialRequests: "",
-    preorderedFood: "",
-    preorderType: "none", // 'none' | 'same' | 'different'
+    preorderedFood: preorderedItem?.id ?? "",
+    preorderType: preorderedItem ? "same" : "none", // 'none' | 'same' | 'different'
     guestOrders: "", // Stringified JSON mapping
   });
 
@@ -36,49 +43,19 @@ export function ReservationForm() {
     Partial<Record<keyof ReservationInput, string>>
   >({});
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitStatus, setSubmitStatus] = useState<
-    "idle" | "success" | "error"
-  >("idle");
   const [errorMessage, setErrorMessage] = useState("");
+  // Kept after the dialog closes, so its text does not vanish during the closing animation
+  const [sentBooking, setSentBooking] = useState<ReservationInput | null>(null);
+  const [showSuccess, setShowSuccess] = useState(false);
 
   // Categorize menu items for dropdown lists
   const foodItems = FALLBACK_MENU.filter((item) => item.category !== "drinks");
   const drinkItems = FALLBACK_MENU.filter((item) => item.category === "drinks");
 
-  // Sync state preorder ID from menu click
-  useEffect(() => {
-    if (preorderParam) {
-      const match = FALLBACK_MENU.find((item) => item.id === preorderParam);
-      if (match) {
-        setFormData((prev) => ({
-          ...prev,
-          preorderType: "same",
-          preorderedFood: match.id,
-        }));
-      }
-    }
-  }, [preorderParam]);
-
-  // Adjust guestOrders mapping size dynamically based on guests count
-  useEffect(() => {
-    setGuestOrders((prev) => {
-      const updated = { ...prev };
-      // Build index keys from 1 up to guests count
-      for (let i = 1; i <= formData.guests; i++) {
-        if (!updated[i]) {
-          updated[i] = { foodId: "", drinkId: "" };
-        }
-      }
-      // Remove index keys that exceed guests count
-      Object.keys(updated).forEach((key) => {
-        const idx = parseInt(key, 10);
-        if (idx > formData.guests) {
-          delete updated[idx];
-        }
-      });
-      return updated;
-    });
-  }, [formData.guests]);
+  // Only the guests still in the party: lowering the count drops the extra choices
+  const activeGuestOrders = Object.fromEntries(
+    Object.entries(guestOrders).filter(([guest]) => Number(guest) <= formData.guests),
+  );
 
   const handleChange = (
     e: React.ChangeEvent<
@@ -90,9 +67,12 @@ export function ReservationForm() {
       ...prev,
       [name]: name === "guests" ? parseInt(value, 10) || 1 : value,
     }));
-    if (errors[name as keyof ReservationInput]) {
-      setErrors((prev) => ({ ...prev, [name]: undefined }));
-    }
+    setErrors((prev) => ({
+      ...prev,
+      [name]: undefined,
+      // Say straight away when the day is closed or has passed
+      ...(name === "date" && value ? { date: dateError(value) ?? undefined, time: undefined } : {}),
+    }));
   };
 
   const handlePreorderTypeChange = (type: "none" | "same" | "different") => {
@@ -112,7 +92,7 @@ export function ReservationForm() {
     setGuestOrders((prev) => ({
       ...prev,
       [guestIndex]: {
-        ...prev[guestIndex],
+        ...(prev[guestIndex] ?? { foodId: "", drinkId: "" }),
         [field]: itemId,
       },
     }));
@@ -132,7 +112,7 @@ export function ReservationForm() {
 
     // Different orders sum
     let total = 0;
-    Object.values(guestOrders).forEach((order) => {
+    Object.values(activeGuestOrders).forEach((order) => {
       if (order.foodId) {
         const food = FALLBACK_MENU.find((item) => item.id === order.foodId);
         if (food) total += food.price;
@@ -149,7 +129,7 @@ export function ReservationForm() {
     e.preventDefault();
     const contactUrl = new FormData(e.currentTarget).get("contactUrl");
     setIsSubmitting(true);
-    setSubmitStatus("idle");
+    setErrorMessage("");
     setErrors({});
 
     // Attach stringified guest orders and prepend Cameroon country code (+237)
@@ -158,7 +138,7 @@ export function ReservationForm() {
       phone: `+237 ${formData.phone}`.trim(),
       guestOrders:
         formData.preorderType === "different"
-          ? JSON.stringify(guestOrders)
+          ? JSON.stringify(activeGuestOrders)
           : "",
     };
 
@@ -192,7 +172,8 @@ export function ReservationForm() {
         );
       }
 
-      setSubmitStatus("success");
+      setSentBooking(result.data);
+      setShowSuccess(true);
       setFormData({
         name: "",
         email: "",
@@ -211,10 +192,13 @@ export function ReservationForm() {
       if (typeof window !== "undefined") {
         window.history.replaceState(null, "", "/reservations");
       }
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } catch (err: any) {
-      setSubmitStatus("error");
-      setErrorMessage(err.message || "Something went wrong. Please try again.");
+    } catch (err) {
+      // fetch throws a TypeError when the network fails
+      setErrorMessage(
+        err instanceof Error && !(err instanceof TypeError)
+          ? err.message
+          : "We could not reach the website. Check your connection and try again.",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -228,16 +212,11 @@ export function ReservationForm() {
         Table Reservation & Pre-ordering
       </h3>
 
-      {submitStatus === "success" && (
-        <div className="mb-6 p-4 bg-emerald-950/50 border border-emerald-500/30 text-emerald-300 rounded-xl text-sm text-center">
-          Thank you! Your reservation request has been submitted successfully.
-        </div>
-      )}
-
-      {submitStatus === "error" && (
-        <div className="mb-6 p-4 bg-rose-950/50 border border-rose-500/30 text-rose-300 rounded-xl text-sm text-center">
-          {errorMessage}
-        </div>
+      {!bookingsOpen && (
+        <p className="mb-6 p-4 bg-gold-500/10 border border-gold-500/30 text-gold-300 rounded-xl text-sm text-center">
+          We are not taking online bookings at the moment. Please call{" "}
+          {RESTAURANT_INFO.phone}.
+        </p>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-6">
@@ -359,6 +338,7 @@ export function ReservationForm() {
               type="date"
               id="date"
               name="date"
+              min={restaurantNow().date}
               value={formData.date}
               onChange={handleChange}
               className="w-full bg-black/50 border border-neutral-800 focus:border-gold-500/50 text-white rounded-lg px-4 py-2.5 outline-none transition-colors text-sm"
@@ -386,7 +366,11 @@ export function ReservationForm() {
                 required
               >
                 {RESERVATION_SLOTS.map((slot) => (
-                  <option key={slot} value={slot}>
+                  <option
+                    key={slot}
+                    value={slot}
+                    disabled={!!formData.date && slotHasPassed(formData.date, slot)}
+                  >
                     {slot}
                   </option>
                 ))}
@@ -452,7 +436,7 @@ export function ReservationForm() {
                 >
                   {FALLBACK_MENU.map((item) => (
                     <option key={item.id} value={item.id}>
-                      {item.nameEn} ({item.price.toLocaleString()} XOF)
+                      {item.nameEn} ({formatPrice(item.price)})
                     </option>
                   ))}
                 </select>
@@ -519,8 +503,7 @@ export function ReservationForm() {
                                 <option value="">-- Select Food --</option>
                                 {foodItems.map((item) => (
                                   <option key={item.id} value={item.id}>
-                                    {item.nameEn} ({item.price.toLocaleString()}{" "}
-                                    XOF)
+                                    {item.nameEn} ({formatPrice(item.price)})
                                   </option>
                                 ))}
                               </select>
@@ -543,8 +526,7 @@ export function ReservationForm() {
                                 <option value="">-- Select Drink --</option>
                                 {drinkItems.map((item) => (
                                   <option key={item.id} value={item.id}>
-                                    {item.nameEn} ({item.price.toLocaleString()}{" "}
-                                    XOF)
+                                    {item.nameEn} ({formatPrice(item.price)})
                                   </option>
                                 ))}
                               </select>
@@ -596,13 +578,12 @@ export function ReservationForm() {
                           </span>
                           <div className="border-b border-dotted border-neutral-850 grow h-px" />
                           <span className="text-white font-mono">
-                            {(match.price * formData.guests).toLocaleString()}{" "}
-                            XOF
+                            {formatPrice(match.price * formData.guests)}
                           </span>
                         </div>
                       ) : null;
                     })()
-                  : Object.entries(guestOrders).map(([guestKey, order]) => {
+                  : Object.entries(activeGuestOrders).map(([guestKey, order]) => {
                       const food = FALLBACK_MENU.find(
                         (item) => item.id === order.foodId,
                       );
@@ -623,7 +604,7 @@ export function ReservationForm() {
                               </span>
                               <div className="border-b border-dotted border-neutral-850 grow h-px" />
                               <span className="text-neutral-400 font-mono text-xs">
-                                {food.price.toLocaleString()} XOF
+                                {formatPrice(food.price)}
                               </span>
                             </div>
                           )}
@@ -634,7 +615,7 @@ export function ReservationForm() {
                               </span>
                               <div className="border-b border-dotted border-neutral-850 grow h-px" />
                               <span className="text-neutral-400 font-mono text-xs">
-                                {drink.price.toLocaleString()} XOF
+                                {formatPrice(drink.price)}
                               </span>
                             </div>
                           )}
@@ -649,7 +630,7 @@ export function ReservationForm() {
                   Grand Total
                 </span>
                 <span className="text-gold-500 text-xl font-bold font-mono tracking-wide">
-                  {totalCost.toLocaleString()} XOF
+                  {formatPrice(totalCost)}
                 </span>
               </div>
             </motion.div>
@@ -675,15 +656,62 @@ export function ReservationForm() {
           />
         </div>
 
+        {/* Shown beside the button, where the visitor is looking */}
+        {errorMessage && (
+          <p
+            role="alert"
+            className="p-4 bg-rose-950/50 border border-rose-500/30 text-rose-300 rounded-xl text-sm text-center"
+          >
+            {errorMessage}
+          </p>
+        )}
+
         {/* Submit */}
         <button
           type="submit"
-          disabled={isSubmitting}
-          className="w-full bg-gold-500 hover:bg-gold-600 disabled:bg-neutral-800 text-black py-3.5 rounded-xl font-bold text-xs tracking-widest uppercase transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] cursor-pointer shadow-lg"
+          disabled={isSubmitting || !bookingsOpen}
+          className="w-full bg-gold-500 hover:bg-gold-600 disabled:bg-neutral-800 disabled:text-neutral-400 disabled:cursor-not-allowed text-black py-3.5 rounded-xl font-bold text-xs tracking-widest uppercase transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] cursor-pointer shadow-lg"
         >
-          {isSubmitting ? "Submitting..." : "Confirm Reservation"}
+          {isSubmitting ? "Sending..." : "Request Reservation"}
         </button>
       </form>
+
+      <SuccessDialog
+        open={showSuccess}
+        onClose={() => setShowSuccess(false)}
+        badge="Table requested"
+        title="Request Received"
+        description={
+          <>
+            Thank you, {sentBooking?.name}. Your table is not confirmed yet: our team will
+            check it and email{" "}
+            <span className="font-semibold text-white wrap-break-word">{sentBooking?.email}</span>.
+          </>
+        }
+        action={
+          <Link
+            href="/menu"
+            className="flex-1 rounded-xl border border-neutral-700 py-3.5 text-xs font-bold uppercase tracking-widest text-neutral-200 transition-colors hover:border-gold-500 hover:text-gold-400"
+          >
+            View Menu
+          </Link>
+        }
+      >
+        {sentBooking && (
+          <dl className="divide-y divide-dashed divide-gold-500/20 border-y border-dashed border-gold-500/30 text-left text-sm">
+            {[
+              ["Date", formatBookingDate(sentBooking.date)],
+              ["Time", sentBooking.time],
+              ["Guests", sentBooking.guests],
+            ].map(([label, value]) => (
+              <div key={label} className="flex items-baseline justify-between gap-4 py-2.5">
+                <dt className="text-xs uppercase tracking-widest text-neutral-400">{label}</dt>
+                <dd className="text-right font-serif text-base text-white">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </SuccessDialog>
     </div>
   );
 }

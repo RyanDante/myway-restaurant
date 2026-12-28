@@ -20,6 +20,22 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Checking changes
+
+```bash
+npm run check   # lint, types and tests
+npm run build   # production build
+```
+
+GitHub runs the same checks on every pull request (`.github/workflows/ci.yml`). The tests use an in-memory
+database and a fake mail server, so they never touch real bookings or send email.
+
+## Where to change things
+
+- Opening hours: `lib/hours.ts` (used by every page, the booking form and search engines)
+- Website address: `SITE_URL` in `lib/constants.ts`
+- Bookings open or closed, customer emails, WhatsApp number, alert address: the admin Settings tab
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

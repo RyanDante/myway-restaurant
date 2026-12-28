@@ -5,6 +5,7 @@ import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Plus, Minus } from "lucide-react";
+import { OPENING_HOURS, formatHours } from "@/lib/hours";
 import { GoldDivider } from "@/components/ui/GoldDivider";
 
 if (typeof window !== "undefined") {
@@ -87,34 +88,19 @@ const faqs = [
             Hours of Operation
           </div>
           <div className="space-y-2 font-mono text-sm">
-            <div className="flex justify-between">
-              <span className="text-neutral-300">Sunday</span>
-              <span className="text-white font-bold">12:00 PM – 12:00 AM</span>
-            </div>
-            <div className="flex justify-between border-t border-neutral-900 pt-1.5">
-              <span className="text-rose-400">Monday</span>
-              <span className="text-rose-400 font-bold">Closed</span>
-            </div>
-            <div className="flex justify-between border-t border-neutral-900 pt-1.5">
-              <span className="text-neutral-300">Tuesday</span>
-              <span className="text-white font-bold">12:00 PM – 12:00 AM</span>
-            </div>
-            <div className="flex justify-between border-t border-neutral-900 pt-1.5">
-              <span className="text-neutral-300">Wednesday</span>
-              <span className="text-white font-bold">12:00 PM – 12:00 AM</span>
-            </div>
-            <div className="flex justify-between border-t border-neutral-900 pt-1.5">
-              <span className="text-neutral-300">Thursday</span>
-              <span className="text-white font-bold">12:00 PM – 12:00 AM</span>
-            </div>
-            <div className="flex justify-between border-t border-neutral-900 pt-1.5">
-              <span className="text-neutral-300">Friday</span>
-              <span className="text-white font-bold">12:00 PM – 12:00 AM</span>
-            </div>
-            <div className="flex justify-between border-t border-neutral-900 pt-1.5">
-              <span className="text-neutral-300">Saturday</span>
-              <span className="text-white font-bold">12:00 PM – 12:00 AM</span>
-            </div>
+            {OPENING_HOURS.map((day, index) => (
+              <div
+                key={day.day}
+                className={`flex justify-between ${index > 0 ? "border-t border-neutral-900 pt-1.5" : ""}`}
+              >
+                <span className={day.open ? "text-neutral-300" : "text-rose-400"}>
+                  {day.day}
+                </span>
+                <span className={`font-bold ${day.open ? "text-white" : "text-rose-400"}`}>
+                  {formatHours(day)}
+                </span>
+              </div>
+            ))}
           </div>
         </div>
       </div>

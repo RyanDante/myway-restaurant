@@ -177,6 +177,8 @@ export function FloatingFoodHero({
           // Clean up old CSS animation classes if present
           const cleanClassName = image.className.replace(/animate-\[.*?\]/g, '').replace('animate-float', '').trim();
           return (
+            // Sized entirely by the class names passed in, which next/image cannot do
+            // eslint-disable-next-line @next/next/no-img-element
             <img
               key={index}
               ref={(el) => { imagesRef.current[index] = el; }}

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Playfair_Display } from "next/font/google";
 import { Analytics } from "@vercel/analytics/react";
+import { SITE_URL } from "@/lib/constants";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -37,7 +38,7 @@ export const metadata: Metadata = {
     "WhatsApp Food Order Buea",
     "Molyko Restaurants",
   ],
-  metadataBase: new URL("https://myway-restaurant.vercel.app"),
+  metadataBase: new URL(SITE_URL),
   alternates: {
     canonical: "/",
   },
@@ -45,7 +46,7 @@ export const metadata: Metadata = {
     title: "MyWay Restaurant - Upscale Fine Dining in Buea, Cameroon",
     description:
       "Experience a symphony of luxury and taste in Buea. Book a table online or order premium meals directly via WhatsApp.",
-    url: "https://myway-restaurant.vercel.app",
+    url: SITE_URL,
     siteName: "MyWay Restaurant",
     images: [
       {

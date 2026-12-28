@@ -4,6 +4,7 @@ import React, { useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Search, Grid, List, SlidersHorizontal, X } from "lucide-react";
 import { type MenuItem } from "@/lib/constants";
+import { formatPrice } from "@/lib/utils";
 import "@/lib/i18n";
 
 interface MenuControlsProps {
@@ -88,7 +89,7 @@ export function MenuControls({
                   {currentLang === "en" ? item.nameEn : item.nameFr}
                 </span>
                 <span className="text-gold-500 font-mono text-[10px]">
-                  {item.price.toLocaleString()} XOF
+                  {formatPrice(item.price)}
                 </span>
               </button>
             ))}
