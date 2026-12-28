@@ -8,8 +8,7 @@ describe("opening hours", () => {
   it("groups days that share the same hours", () => {
     expect(HOURS_SUMMARY.map(({ label, hours }) => `${label}: ${hours}`)).toEqual([
       "Monday: Closed",
-      "Tuesday - Friday: 12:00 PM - 11:00 PM",
-      "Saturday - Sunday: 12:00 PM - 12:00 AM",
+      "Tuesday - Sunday: 12:00 PM - 12:00 AM",
     ]);
   });
 

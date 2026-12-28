@@ -12,10 +12,10 @@ interface DayHours {
 export const OPENING_HOURS: readonly DayHours[] = [
   { day: "Sunday", open: "12:00", close: "00:00" },
   { day: "Monday", open: null, close: null },
-  { day: "Tuesday", open: "12:00", close: "23:00" },
-  { day: "Wednesday", open: "12:00", close: "23:00" },
-  { day: "Thursday", open: "12:00", close: "23:00" },
-  { day: "Friday", open: "12:00", close: "23:00" },
+  { day: "Tuesday", open: "12:00", close: "00:00" },
+  { day: "Wednesday", open: "12:00", close: "00:00" },
+  { day: "Thursday", open: "12:00", close: "00:00" },
+  { day: "Friday", open: "12:00", close: "00:00" },
   { day: "Saturday", open: "12:00", close: "00:00" },
 ];
 
