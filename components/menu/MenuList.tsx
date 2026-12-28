@@ -103,7 +103,7 @@ export function MenuList({
                       alt={currentLang === "en" ? item.nameEn : item.nameFr}
                       width={400}
                       height={250}
-                      containerClassName={`w-full aspect-[4/3] ${item.soldOut ? "opacity-40" : ""}`}
+                      containerClassName={`w-full aspect-[4/3] [content-visibility:auto] ${item.soldOut ? "opacity-40" : ""}`}
                       className="object-cover transition-transform duration-700 group-hover:scale-105"
                     />
                     <div className="p-6 flex-1 flex flex-col justify-between">
@@ -153,7 +153,7 @@ export function MenuList({
                       alt={currentLang === "en" ? item.nameEn : item.nameFr}
                       width={150}
                       height={100}
-                      containerClassName="w-24 h-24 sm:w-28 sm:h-28 rounded-lg overflow-hidden shrink-0 border border-neutral-850"
+                      containerClassName="[content-visibility:auto] w-24 h-24 sm:w-28 sm:h-28 rounded-lg overflow-hidden shrink-0 border border-neutral-850"
                       className="object-cover"
                     />
                     <div className="flex-1 min-w-0">

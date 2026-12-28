@@ -236,8 +236,8 @@ export function FAQSection() {
     >
       {/* Background decorations */}
       <div className="absolute top-0 left-0 w-full h-full pointer-events-none overflow-hidden">
-        <div className="absolute left-[-20%] top-[20%] w-[50%] h-[50%] bg-gold-500/5 blur-[120px] rounded-full" />
-        <div className="absolute right-[-20%] bottom-[10%] w-[40%] h-[40%] bg-gold-500/5 blur-[100px] rounded-full" />
+        <div className="absolute left-[-35%] top-[5%] w-[80%] h-[80%] bg-[radial-gradient(closest-side,rgb(197_168_55/0.06),transparent)]" />
+        <div className="absolute right-[-35%] bottom-[-5%] w-[70%] h-[70%] bg-[radial-gradient(closest-side,rgb(197_168_55/0.06),transparent)]" />
       </div>
 
       <div className="max-w-4xl mx-auto px-6 relative z-10">

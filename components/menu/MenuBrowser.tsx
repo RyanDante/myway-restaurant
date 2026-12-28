@@ -134,7 +134,7 @@ export function MenuBrowser({ menu }: { menu: MenuItem[] }) {
   return (
     <div className="min-h-screen bg-black text-white relative pt-24 pb-16">
       {/* Sticky Header Nav Controls */}
-      <div className="sticky top-[72px] z-30 w-full bg-black/95 border-b border-neutral-900 backdrop-blur-md py-4 shadow-2xl">
+      <div className="sticky top-[72px] z-30 w-full bg-black/95 border-b border-neutral-900 py-4 shadow-2xl">
         <div className="max-w-7xl mx-auto px-6 flex flex-col gap-4">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
             {/* Title */}

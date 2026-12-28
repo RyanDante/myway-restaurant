@@ -27,37 +27,50 @@ export function OptimizedVideo({
 }: OptimizedVideoProps) {
   const [isLoaded, setIsLoaded] = useState(false);
   const [hasError, setHasError] = useState(false);
-  const [isInView, setIsInView] = useState(false);
+  const [hasStarted, setHasStarted] = useState(false);
+  const [isNear, setIsNear] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
 
-  // Lazy-load: only start loading video when it enters the viewport
+  // Loads shortly before the visitor reaches it, and plays only while it is near the screen
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
 
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) {
-          setIsInView(true);
-          observer.disconnect();
-        }
+        setIsNear(entry.isIntersecting);
+        if (entry.isIntersecting) setHasStarted(true);
       },
-      { rootMargin: "200px" }, // Start loading 200px before entering viewport
+      { rootMargin: "200px" },
     );
 
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
 
-  // Once loaded and in view, attempt autoplay
+  // iPhones keep a removed video in memory until its source is cleared, so page after page adds up to a crash
   useEffect(() => {
-    if (isLoaded && autoPlay && videoRef.current) {
-      videoRef.current.play().catch(() => {
+    const video = videoRef.current;
+    if (!hasStarted || !video) return;
+    video.src = src;
+    return () => {
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+    };
+  }, [hasStarted, src]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!hasStarted || !video) return;
+    if (!isNear) video.pause();
+    else if (autoPlay) {
+      video.play().catch(() => {
         // Autoplay blocked by browser — silently fail
       });
     }
-  }, [isLoaded, autoPlay]);
+  }, [hasStarted, isNear, autoPlay]);
 
   return (
     <div ref={containerRef} className={cn("relative overflow-hidden", containerClassName)}>
@@ -75,12 +88,10 @@ export function OptimizedVideo({
         </div>
       )}
 
-      {/* Actual video — only render source when in viewport */}
-      {isInView && (
+      {/* The source is set above, so that it can be cleared again */}
+      {hasStarted && (
         <video
           ref={videoRef}
-          src={src}
-          autoPlay={autoPlay}
           loop={loop}
           muted={muted}
           playsInline={playsInline}

@@ -32,6 +32,6 @@ export function getCloudinaryVideoUrl(path: string): string {
 
   const cleanPath = path.startsWith('/') ? path.slice(1) : path;
 
-  // Video transformations: f_auto,q_auto for smart compression and dynamic format serving
-  return `https://res.cloudinary.com/${CLOUD_NAME}/video/upload/f_auto,q_auto/${cleanPath}`;
+  // w_960 stops phones decoding a full-size video for a small box. c_limit never enlarges one.
+  return `https://res.cloudinary.com/${CLOUD_NAME}/video/upload/f_auto,q_auto,w_960,c_limit/${cleanPath}`;
 }
