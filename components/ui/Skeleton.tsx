@@ -23,14 +23,9 @@ export function Skeleton({
   );
 }
 
+/** Still on purpose: the menu shows over 150 at once, and a moving one each crashes phones. */
 export function ImageSkeleton({ className = "" }: { className?: string }) {
-  return (
-    <div className={cn("relative overflow-hidden", className)}>
-      <Skeleton className="absolute inset-0 w-full h-full" />
-      {/* Shimmer overlay */}
-      <div className="absolute inset-0 -translate-x-full animate-[shimmer_2s_infinite] bg-linear-to-r from-transparent via-white/5 to-transparent" />
-    </div>
-  );
+  return <div className={cn("bg-neutral-800/40", className)} />;
 }
 
 export function VideoSkeleton({ className = "" }: { className?: string }) {
