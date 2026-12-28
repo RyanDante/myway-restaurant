@@ -47,7 +47,8 @@ export default function MenuPage() {
   const [activeCategory, setActiveCategory] = useState<string>("starters");
 
   // Filters state
-  const [maxPrice, setMaxPrice] = useState<number>(18000);
+  /** Null until a visitor sets a limit, so every dish shows at first, whatever it costs. */
+  const [maxPrice, setMaxPrice] = useState<number | null>(null);
   const [selectedDietary, setSelectedDietary] = useState<string[]>([]);
 
   // Sync state language with i18n library
@@ -143,7 +144,7 @@ export default function MenuPage() {
     const textMatch =
       fuzzyMatch(nameMatch, searchQuery) || fuzzyMatch(descMatch, searchQuery);
 
-    const priceMatch = item.price <= maxPrice;
+    const priceMatch = maxPrice === null || item.price <= maxPrice;
 
     const dietaryMatch =
       selectedDietary.length === 0 ||
@@ -237,11 +238,12 @@ export default function MenuPage() {
         filterOpen={filterOpen}
         setFilterOpen={setFilterOpen}
         maxPrice={maxPrice}
+        highestPrice={Math.max(0, ...menu.map((item) => item.price))}
         setMaxPrice={setMaxPrice}
         selectedDietary={selectedDietary}
         toggleDietaryFilter={toggleDietaryFilter}
         clearAllFilters={() => {
-          setMaxPrice(18000);
+          setMaxPrice(null);
           setSelectedDietary([]);
         }}
       />

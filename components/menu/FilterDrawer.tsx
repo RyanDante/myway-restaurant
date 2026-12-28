@@ -9,23 +9,32 @@ import "@/lib/i18n";
 interface FilterDrawerProps {
   filterOpen: boolean;
   setFilterOpen: (open: boolean) => void;
-  maxPrice: number;
-  setMaxPrice: (price: number) => void;
+  /** Null means no limit. */
+  maxPrice: number | null;
+  setMaxPrice: (price: number | null) => void;
+  /** The most expensive dish, which sets how far the slider goes. */
+  highestPrice: number;
   selectedDietary: string[];
   toggleDietaryFilter: (tag: string) => void;
   clearAllFilters: () => void;
 }
+
+const MIN_PRICE = 1000;
+const PRICE_STEP = 500;
 
 export function FilterDrawer({
   filterOpen,
   setFilterOpen,
   maxPrice,
   setMaxPrice,
+  highestPrice,
   selectedDietary,
   toggleDietaryFilter,
   clearAllFilters,
 }: FilterDrawerProps) {
   const { t } = useTranslation();
+  const sliderMax = Math.max(MIN_PRICE + PRICE_STEP, Math.ceil(highestPrice / PRICE_STEP) * PRICE_STEP);
+  const shownPrice = maxPrice ?? sliderMax;
 
   return (
     <div
@@ -68,16 +77,20 @@ export function FilterDrawer({
               {t("menu.priceRange")}
             </h4>
             <div className="flex justify-between text-xs font-mono text-gold-500 font-semibold">
-              <span>{formatPrice(1000)}</span>
-              <span>{formatPrice(maxPrice)}</span>
+              <span>{formatPrice(MIN_PRICE)}</span>
+              <span>{formatPrice(shownPrice)}</span>
             </div>
             <input
               type="range"
-              min="1000"
-              max="18000"
-              step="500"
-              value={maxPrice}
-              onChange={(e) => setMaxPrice(parseInt(e.target.value, 10))}
+              aria-label={t("menu.priceRange")}
+              min={MIN_PRICE}
+              max={sliderMax}
+              step={PRICE_STEP}
+              value={shownPrice}
+              onChange={(e) => {
+                const price = Number(e.target.value);
+                setMaxPrice(price >= sliderMax ? null : price);
+              }}
               className="w-full h-1 bg-neutral-900 rounded-lg appearance-none cursor-pointer accent-gold-500"
             />
           </div>
