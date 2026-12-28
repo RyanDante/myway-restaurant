@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { SlidersHorizontal, X, Check } from "lucide-react";
 import { formatPrice } from "@/lib/utils";
@@ -35,10 +35,31 @@ export function FilterDrawer({
   const { t } = useTranslation();
   const sliderMax = Math.max(MIN_PRICE + PRICE_STEP, Math.ceil(highestPrice / PRICE_STEP) * PRICE_STEP);
   const shownPrice = maxPrice ?? sliderMax;
+  const closeButton = useRef<HTMLButtonElement>(null);
+
+  // While open, the page behind stays still, Escape closes, and focus returns to where it was
+  useEffect(() => {
+    if (!filterOpen) return;
+    const opener = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeButton.current?.focus({ preventScroll: true });
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setFilterOpen(false);
+    };
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", closeOnEscape);
+      opener?.focus({ preventScroll: true });
+    };
+  }, [filterOpen, setFilterOpen]);
 
   return (
+    // Above the site header and the WhatsApp button, which would cover its buttons
     <div
-      className={`fixed inset-0 z-50 transition-opacity duration-500 ${
+      inert={!filterOpen}
+      className={`fixed inset-0 z-60 overflow-hidden transition-opacity duration-500 ${
         filterOpen
           ? "opacity-100 pointer-events-auto"
           : "opacity-0 pointer-events-none"
@@ -52,25 +73,31 @@ export function FilterDrawer({
 
       {/* Panel Drawer container */}
       <div
-        className={`absolute top-0 right-0 bottom-0 w-full max-w-sm bg-neutral-950 border-l border-neutral-900 p-8 shadow-2xl transition-transform duration-500 flex flex-col justify-between ${
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("menu.filterTitle")}
+        className={`absolute top-0 right-0 h-dvh w-full max-w-sm bg-neutral-950 border-l border-neutral-900 shadow-2xl transition-transform duration-500 flex flex-col ${
           filterOpen ? "translate-x-0" : "translate-x-full"
         }`}
       >
-        <div>
-          {/* Header */}
-          <div className="flex justify-between items-center mb-8 border-b border-neutral-900 pb-4">
-            <h3 className="text-lg font-bold tracking-wider uppercase text-white flex items-center gap-2.5">
-              <SlidersHorizontal className="w-5 h-5 text-gold-500" />
-              {t("menu.filterTitle")}
-            </h3>
-            <button
-              onClick={() => setFilterOpen(false)}
-              className="text-neutral-500 hover:text-white p-1 rounded-full transition-colors cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
+        {/* Header */}
+        <div className="mx-5 flex shrink-0 items-center justify-between border-b border-neutral-900 py-4 sm:mx-8 sm:pt-8">
+          <h3 className="text-lg font-bold tracking-wider uppercase text-white flex items-center gap-2.5">
+            <SlidersHorizontal className="w-5 h-5 text-gold-500" />
+            {t("menu.filterTitle")}
+          </h3>
+          <button
+            ref={closeButton}
+            onClick={() => setFilterOpen(false)}
+            aria-label={t("menu.close")}
+            className="-mr-3 text-neutral-500 hover:text-white p-3 rounded-full transition-colors cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
 
+        {/* Everything between the title and the reset button scrolls. The fade shows there is more. */}
+        <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-8 pt-6 mask-[linear-gradient(to_bottom,#000_calc(100%-2rem),transparent)] sm:px-8">
           {/* Slider Price range */}
           <div className="mb-8 space-y-4">
             <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-400">
@@ -140,7 +167,7 @@ export function FilterDrawer({
         </div>
 
         {/* Reset buttons */}
-        <div className="border-t border-neutral-900 pt-6">
+        <div className="mx-5 shrink-0 border-t border-neutral-900 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 sm:mx-8 sm:pb-8">
           <button
             onClick={clearAllFilters}
             className="w-full py-3 bg-neutral-950 hover:bg-neutral-900 border border-neutral-800 text-neutral-400 hover:text-white font-bold uppercase tracking-widest text-xs rounded-lg transition-colors cursor-pointer"

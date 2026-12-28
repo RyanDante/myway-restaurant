@@ -69,7 +69,7 @@ export function MenuList({
             {/* Category Header */}
             <div className="mb-10 text-center">
               <SectionLabel>{categoryLabels[catId][currentLang]}</SectionLabel>
-              <h2 className="text-2xl md:text-3xl font-black uppercase tracking-wider text-white">
+              <h2 className="wrap-break-word text-2xl md:text-3xl font-black uppercase tracking-wider text-white">
                 {categoryLabels[catId][currentLang]}
               </h2>
               <GoldDivider
@@ -107,7 +107,7 @@ export function MenuList({
                     <div className="p-6 flex-1 flex flex-col justify-between">
                       <div>
                         <div className="flex items-baseline justify-between gap-4 mb-2">
-                          <h3 className="text-base font-bold text-white tracking-wide group-hover:text-gold-500 transition-colors duration-300">
+                          <h3 className="min-w-0 wrap-break-word text-base font-bold text-white tracking-wide group-hover:text-gold-500 transition-colors duration-300">
                             {currentLang === "en" ? item.nameEn : item.nameFr}
                           </h3>
                           <span className="text-gold-500 font-mono text-sm font-bold shrink-0">
