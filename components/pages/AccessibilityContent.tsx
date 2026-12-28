@@ -27,7 +27,7 @@ const COPY = defineCopy<LegalText>({
         title: "Physical Space Accessibility",
         text: "Our restaurant lounge is equipped with:",
         points: [
-          "Wheelchair-friendly entrance ramps and corridors.",
+          "Wide corridors.",
           "Fully accessible bathroom facilities.",
           "Adaptable seating arrangements. Please mention any specific table setup needs in the “Special Requests” field of your table reservation form.",
         ],
@@ -60,7 +60,7 @@ const COPY = defineCopy<LegalText>({
         title: "Accessibilité du restaurant",
         text: "Notre restaurant dispose :",
         points: [
-          "De rampes d’accès et de couloirs adaptés aux fauteuils roulants.",
+          "De larges couloirs.",
           "De toilettes entièrement accessibles.",
           "De tables modulables. Précisez vos besoins dans le champ « Demandes particulières » du formulaire de réservation.",
         ],
