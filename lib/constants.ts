@@ -8,7 +8,7 @@ export const RESTAURANT_INFO = {
   tagline: "A Symphony of Luxury and Taste",
   address: "Molyko, UB Junction, Lacave Building, Buea, Cameroon",
   phone: "+237 676 61 48 93",
-  email: "emperordante123@gmail.com",
+  email: "mywayrestuarant@gmail.com",
   privacyEmail: "privacy@mywayrestaurant.org",
   accessibilityEmail: "accessibility@mywayrestaurant.org",
   /** Digits only, with the country code. The admin settings page can override it. */
