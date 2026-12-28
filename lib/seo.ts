@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { CATEGORIES } from "./categories";
-import { RESTAURANT_INFO, SITE_URL, type MenuItem } from "./constants";
+import { RESTAURANT_INFO, SERVICES, SITE_URL, type MenuItem } from "./constants";
 import { getCloudinaryImageUrl } from "./cloudinary";
 import { HOURS_SUMMARY } from "./hours";
 import { isLang, localePath, type Lang } from "./i18n";
@@ -75,6 +75,7 @@ export const restaurantJsonLd = (lang: Lang) => ({
     opens: open,
     closes: close,
   })),
+  amenityFeature: SERVICES[lang].map((name) => ({ "@type": "LocationFeatureSpecification", name, value: true })),
   sameAs: Object.values(RESTAURANT_INFO.socials),
 });
 

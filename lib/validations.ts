@@ -112,7 +112,7 @@ export const settingsSchema = z.object({
     .string()
     .transform((value) => value.replace(/\D/g, ""))
     .refine((digits) => digits.length >= 8 && digits.length <= 15, {
-      message: "Enter the full WhatsApp number with its country code, for example +237 6 51 37 18 00",
+      message: "Enter the full WhatsApp number with its country code, for example +237 676 61 48 93",
     }),
   /** Empty means the address set on the server (ADMIN_NOTIFY_EMAIL). */
   alertEmail: z.union([z.literal(""), z.string().trim().email("Please enter a valid alert email address")]),

@@ -3,7 +3,7 @@
 import { ContactForm } from "@/components/forms/ContactForm";
 import { PageHeading } from "@/components/ui/PageHeading";
 import { useCopy, useLang } from "@/components/use-lang";
-import { ADDRESS, RESTAURANT_INFO } from "@/lib/constants";
+import { ADDRESS, RESTAURANT_INFO, SERVICES } from "@/lib/constants";
 import { hoursLines } from "@/lib/hours";
 import { defineCopy } from "@/lib/i18n";
 
@@ -14,6 +14,7 @@ const COPY = defineCopy({
     touch: "Get In Touch",
     location: "Location",
     hours: "Hours of Operation",
+    services: "Services",
     direct: "Direct Contact",
     phone: "Phone",
     email: "Email",
@@ -25,6 +26,7 @@ const COPY = defineCopy({
     touch: "Nous joindre",
     location: "Adresse",
     hours: "Horaires d’ouverture",
+    services: "Services",
     direct: "Contact direct",
     phone: "Téléphone",
     email: "E-mail",
@@ -60,6 +62,15 @@ export function ContactContent() {
                   {label}: {hours}
                 </p>
               ))}
+            </div>
+
+            <div>
+              <h3 className={HEADING}>{t.services}</h3>
+              <ul className={TEXT}>
+                {SERVICES[lang].map((service) => (
+                  <li key={service}>{service}</li>
+                ))}
+              </ul>
             </div>
 
             <div>

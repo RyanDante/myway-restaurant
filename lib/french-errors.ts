@@ -20,22 +20,22 @@ const FRENCH: Record<string, string> = {
   "That date has passed. Please choose another day.": "Cette date est passée. Choisissez un autre jour.",
   "Message must be at least 10 characters": "Le message doit contenir au moins 10 caractères",
   "Please keep your message under 3000 characters": "Limitez votre message à 3000 caractères",
-  "Too many booking requests. Please try again in an hour or call +237 6 51 37 18 00.":
-    "Trop de demandes de réservation. Réessayez dans une heure ou appelez le +237 6 51 37 18 00.",
-  "We could not submit your booking. Please call +237 6 51 37 18 00.":
-    "Nous n’avons pas pu envoyer votre réservation. Appelez le +237 6 51 37 18 00.",
-  "We are not taking online bookings at the moment. Please call +237 6 51 37 18 00.":
-    "Nous ne prenons pas de réservations en ligne pour le moment. Appelez le +237 6 51 37 18 00.",
-  "Sorry, we could not save your booking. Please call +237 6 51 37 18 00 to reserve your table.":
-    "Désolé, nous n’avons pas pu enregistrer votre réservation. Appelez le +237 6 51 37 18 00 pour réserver votre table.",
-  "Sorry, we could not save your booking. Please try again, or call +237 6 51 37 18 00 to reserve your table.":
-    "Désolé, nous n’avons pas pu enregistrer votre réservation. Réessayez ou appelez le +237 6 51 37 18 00 pour réserver votre table.",
-  "We could not send your message. Please call +237 6 51 37 18 00.":
-    "Nous n’avons pas pu envoyer votre message. Appelez le +237 6 51 37 18 00.",
-  "Too many messages. Please try again in an hour or call +237 6 51 37 18 00.":
-    "Trop de messages. Réessayez dans une heure ou appelez le +237 6 51 37 18 00.",
-  "Sorry, we could not send your message. Please try again, or call +237 6 51 37 18 00.":
-    "Désolé, nous n’avons pas pu envoyer votre message. Réessayez ou appelez le +237 6 51 37 18 00.",
+  "Too many booking requests. Please try again in an hour or call +237 676 61 48 93.":
+    "Trop de demandes de réservation. Réessayez dans une heure ou appelez le +237 676 61 48 93.",
+  "We could not submit your booking. Please call +237 676 61 48 93.":
+    "Nous n’avons pas pu envoyer votre réservation. Appelez le +237 676 61 48 93.",
+  "We are not taking online bookings at the moment. Please call +237 676 61 48 93.":
+    "Nous ne prenons pas de réservations en ligne pour le moment. Appelez le +237 676 61 48 93.",
+  "Sorry, we could not save your booking. Please call +237 676 61 48 93 to reserve your table.":
+    "Désolé, nous n’avons pas pu enregistrer votre réservation. Appelez le +237 676 61 48 93 pour réserver votre table.",
+  "Sorry, we could not save your booking. Please try again, or call +237 676 61 48 93 to reserve your table.":
+    "Désolé, nous n’avons pas pu enregistrer votre réservation. Réessayez ou appelez le +237 676 61 48 93 pour réserver votre table.",
+  "We could not send your message. Please call +237 676 61 48 93.":
+    "Nous n’avons pas pu envoyer votre message. Appelez le +237 676 61 48 93.",
+  "Too many messages. Please try again in an hour or call +237 676 61 48 93.":
+    "Trop de messages. Réessayez dans une heure ou appelez le +237 676 61 48 93.",
+  "Sorry, we could not send your message. Please try again, or call +237 676 61 48 93.":
+    "Désolé, nous n’avons pas pu envoyer votre message. Réessayez ou appelez le +237 676 61 48 93.",
   "Sorry, we could not send your message. Please try again.":
     "Désolé, nous n’avons pas pu envoyer votre message. Réessayez.",
   "We could not reach the website. Check your connection and try again.":

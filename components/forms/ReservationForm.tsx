@@ -272,7 +272,7 @@ export function ReservationForm() {
         const errData = await response.json().catch(() => null);
         throw new Error(
           errData?.error ||
-            "Sorry, we could not save your booking. Please call +237 6 51 37 18 00 to reserve your table.",
+            "Sorry, we could not save your booking. Please call +237 676 61 48 93 to reserve your table.",
         );
       }
 

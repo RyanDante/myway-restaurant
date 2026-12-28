@@ -18,7 +18,7 @@ function bookingNotSaved(status: number) {
   return NextResponse.json(
     {
       error:
-        "Sorry, we could not save your booking. Please try again, or call +237 6 51 37 18 00 to reserve your table.",
+        "Sorry, we could not save your booking. Please try again, or call +237 676 61 48 93 to reserve your table.",
     },
     { status },
   );
@@ -53,7 +53,7 @@ export async function GET(req: Request) {
 
 function tooManyBookings() {
   return NextResponse.json(
-    { error: "Too many booking requests. Please try again in an hour or call +237 6 51 37 18 00." },
+    { error: "Too many booking requests. Please try again in an hour or call +237 676 61 48 93." },
     { status: 429, headers: { "Retry-After": "3600" } },
   );
 }
@@ -65,7 +65,7 @@ export async function POST(request: Request) {
     // Hidden form field that people never see but simple bots fill in
     if (body?.contactUrl) {
       return NextResponse.json(
-        { error: "We could not submit your booking. Please call +237 6 51 37 18 00." },
+        { error: "We could not submit your booking. Please call +237 676 61 48 93." },
         { status: 400 },
       );
     }
@@ -94,7 +94,7 @@ export async function POST(request: Request) {
     ]);
     if (!settings.bookingsOpen) {
       return NextResponse.json(
-        { error: "We are not taking online bookings at the moment. Please call +237 6 51 37 18 00." },
+        { error: "We are not taking online bookings at the moment. Please call +237 676 61 48 93." },
         { status: 409 },
       );
     }
