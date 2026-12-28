@@ -1064,7 +1064,7 @@ export const FALLBACK_MENU: MenuItem[] = [
     image: "mojito_passion",
   },
   {
-    id: "cocktails-shakes-18",
+    id: "cocktails-shakes-26",
     nameEn: "Mojito Mango Fruit Remix",
     nameFr: "Mojito Mango Fruit Remix",
     descriptionEn: "",

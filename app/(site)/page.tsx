@@ -1,4 +1,6 @@
 import React from 'react';
+import { SITE_URL } from '@/lib/constants';
+import { HOURS_SUMMARY } from '@/lib/hours';
 import { ModernHero } from '@/components/home/ModernHero';
 import { CategoryBar } from '@/components/home/CategoryBar';
 import { ShowcaseGrid } from '@/components/home/ShowcaseGrid';
@@ -18,11 +20,11 @@ export default function HomePage() {
       "https://res.cloudinary.com/dplbjvow2/image/upload/c_fill,w_800,h_600/v1719700000/fine_plating",
       "https://res.cloudinary.com/dplbjvow2/image/upload/c_fill,w_800,h_600/v1719700000/outdoor_terrace"
     ],
-    "@id": "https://myway-restaurant.vercel.app/#restaurant",
-    "url": "https://myway-restaurant.vercel.app",
+    "@id": `${SITE_URL}/#restaurant`,
+    "url": SITE_URL,
     "telephone": "+237651371800",
     "priceRange": "$$",
-    "menu": "https://myway-restaurant.vercel.app/menu",
+    "menu": `${SITE_URL}/menu`,
     "acceptsReservations": "True",
     "servesCuisine": ["Italian", "French", "Cameroonian", "Steaks", "Pizza", "Burgers"],
     "address": {
@@ -37,20 +39,14 @@ export default function HomePage() {
       "latitude": 4.1539,
       "longitude": 9.2435
     },
-    "openingHoursSpecification": [
-      {
+    "openingHoursSpecification": HOURS_SUMMARY.filter(({ open }) => open).map(
+      ({ days, open, close }) => ({
         "@type": "OpeningHoursSpecification",
-        "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
-        "opens": "12:00",
-        "closes": "23:00"
-      },
-      {
-        "@type": "OpeningHoursSpecification",
-        "dayOfWeek": ["Saturday", "Sunday"],
-        "opens": "12:00",
-        "closes": "00:00"
-      }
-    ],
+        "dayOfWeek": days,
+        "opens": open,
+        "closes": close,
+      }),
+    ),
     "sameAs": [
       "https://instagram.com/myway_restaurant",
       "https://facebook.com/myway_restaurant",

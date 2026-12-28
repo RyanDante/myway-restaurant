@@ -3,6 +3,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { SlidersHorizontal, X, Check } from "lucide-react";
+import { formatPrice } from "@/lib/utils";
 import "@/lib/i18n";
 
 interface FilterDrawerProps {
@@ -67,8 +68,8 @@ export function FilterDrawer({
               {t("menu.priceRange")}
             </h4>
             <div className="flex justify-between text-xs font-mono text-gold-500 font-semibold">
-              <span>1,000 XOF</span>
-              <span>{maxPrice.toLocaleString()} XOF</span>
+              <span>{formatPrice(1000)}</span>
+              <span>{formatPrice(maxPrice)}</span>
             </div>
             <input
               type="range"

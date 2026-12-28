@@ -1,4 +1,5 @@
 import React from "react";
+import { RESTAURANT_INFO } from "@/lib/constants";
 import { GoldDivider } from "@/components/ui/GoldDivider";
 import { SectionLabel } from "@/components/ui/SectionLabel";
 
@@ -72,7 +73,7 @@ export default function PrivacyPolicyPage() {
             If you have questions regarding this Privacy Policy or wish to request data removal, please contact us at:
           </p>
           <p className="text-neutral-400">
-            Email: <span className="text-gold-500">privacy@myway-restaurant.com</span><br />
+            Email: <span className="text-gold-500">{RESTAURANT_INFO.privacyEmail}</span><br />
             Phone: <span className="text-gold-500">+237 6 51 37 18 00</span>
           </p>
         </section>

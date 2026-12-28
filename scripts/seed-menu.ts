@@ -57,8 +57,8 @@ async function seed() {
       // Set document with ID matching menu item code ID, wrapped in a 6-second timeout
       await withTimeout(db.collection("menu").doc(item.id).set(item), 6000);
       console.log(`[SEED] Success: ${item.nameEn} (${item.category})`);
-    } catch (err: any) {
-      console.error(`[SEED] Error seeding ${item.nameEn}:`, err.message || err);
+    } catch (err) {
+      console.error(`[SEED] Error seeding ${item.nameEn}:`, err);
       console.error("Check that the service account in .env.local belongs to this Firebase project.");
       process.exit(1);
     }

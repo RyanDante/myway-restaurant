@@ -2,8 +2,10 @@ import { after, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { db } from "@/lib/firebase";
 import { reservationSchema } from "@/lib/validations";
-import { sendReservationEmail } from "@/lib/email";
+import { sendBookingReceived } from "@/lib/email";
 import { allowIp, checkBookingLimits } from "@/lib/rate-limit";
+import { getSettings } from "@/lib/settings";
+import type { Reservation } from "@/types";
 
 // Leaves time after the response to try both email providers
 export const maxDuration = 60;
@@ -32,22 +34,21 @@ export async function GET(req: Request) {
     }
 
     const querySnapshot = await db.collection("reservations").get();
-    const reservationsList = querySnapshot.docs.map((doc) => ({
-      id: doc.id,
-      ...doc.data(),
-    }));
+    const reservationsList = querySnapshot.docs.map(
+      (doc) => ({ ...doc.data(), id: doc.id }) as Reservation,
+    );
 
     // Sort in-memory by createdAt descending
-    reservationsList.sort((a: any, b: any) => {
+    reservationsList.sort((a, b) => {
       const dateA = new Date(a.createdAt || 0).getTime();
       const dateB = new Date(b.createdAt || 0).getTime();
       return dateB - dateA;
     });
 
     return NextResponse.json({ source: "firebase", data: reservationsList });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Failed to query reservations from Firestore:", error);
-    return NextResponse.json({ error: error.message || "Internal server error" }, { status: 500 });
+    return NextResponse.json({ error: "Could not load the bookings. Please try again." }, { status: 500 });
   }
 }
 
@@ -74,21 +75,30 @@ export async function POST(request: Request) {
     const validation = reservationSchema.safeParse(body);
     if (!validation.success) {
       return NextResponse.json(
-        { error: "Validation failed", details: validation.error.format() },
+        { error: validation.error.issues[0].message },
         { status: 400 },
       );
     }
 
     const reservationData = validation.data;
 
-    if (!allowIp(request)) return tooManyBookings();
+    if (!allowIp(request, "booking")) return tooManyBookings();
 
     if (!db) {
       console.error("Firebase is not configured. Booking not saved.");
       return bookingNotSaved(503);
     }
 
-    const limits = await checkBookingLimits(db, reservationData.email);
+    const [settings, limits] = await Promise.all([
+      getSettings(),
+      checkBookingLimits(db, reservationData.email),
+    ]);
+    if (!settings.bookingsOpen) {
+      return NextResponse.json(
+        { error: "We are not taking online bookings at the moment. Please call +237 6 51 37 18 00." },
+        { status: 409 },
+      );
+    }
     if (!limits.allowed) return tooManyBookings();
 
     const docId = "booking-" + Math.random().toString(36).substr(2, 9) + Date.now().toString().slice(-4);
@@ -116,7 +126,7 @@ export async function POST(request: Request) {
     ]);
     if (limits.sendEmails) {
       // Runs after the response, and keeps the serverless function alive until it finishes
-      after(() => sendReservationEmail(reservationData));
+      after(() => sendBookingReceived(reservationData, settings));
     } else {
       console.error("Daily booking email cap reached. Booking saved without emails:", docId);
     }

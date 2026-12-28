@@ -1,5 +1,7 @@
 import React from 'react';
+import { ContactForm } from '@/components/forms/ContactForm';
 import { RESTAURANT_INFO } from '@/lib/constants';
+import { HOURS_SUMMARY } from '@/lib/hours';
 import { GoldDivider } from '@/components/ui/GoldDivider';
 import { SectionLabel } from '@/components/ui/SectionLabel';
 
@@ -34,12 +36,11 @@ export default function ContactPage() {
               <h3 className="text-xs font-semibold uppercase tracking-widest text-gold-500 mb-1">
                 Hours of Operation
               </h3>
-              <p className="text-sm text-neutral-400 font-light">
-                Weekdays: {RESTAURANT_INFO.hours.weekdays}
-              </p>
-              <p className="text-sm text-neutral-400 font-light">
-                Weekends: {RESTAURANT_INFO.hours.weekends}
-              </p>
+              {HOURS_SUMMARY.map(({ label, hours }) => (
+                <p key={label} className="text-sm text-neutral-400 font-light">
+                  {label}: {hours}
+                </p>
+              ))}
             </div>
 
             <div>
@@ -58,50 +59,7 @@ export default function ContactPage() {
             Send Message
           </h2>
           
-          <form className="space-y-4">
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1">
-                Your Name
-              </label>
-              <input
-                type="text"
-                className="w-full bg-black/50 border border-neutral-800 focus:border-gold-500 text-white rounded px-4 py-2.5 outline-none transition-colors text-sm"
-                placeholder="John Doe"
-                required
-              />
-            </div>
-            
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1">
-                Email Address
-              </label>
-              <input
-                type="email"
-                className="w-full bg-black/50 border border-neutral-800 focus:border-gold-500 text-white rounded px-4 py-2.5 outline-none transition-colors text-sm"
-                placeholder="johndoe@example.com"
-                required
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1">
-                Message
-              </label>
-              <textarea
-                rows={4}
-                className="w-full bg-black/50 border border-neutral-800 focus:border-gold-500 text-white rounded px-4 py-2.5 outline-none transition-colors text-sm resize-none"
-                placeholder="Write your message here..."
-                required
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="w-full bg-gold-500 hover:bg-gold-600 text-black py-3 rounded font-semibold text-xs tracking-widest uppercase transition-colors"
-            >
-              Send Inquiry
-            </button>
-          </form>
+          <ContactForm />
         </div>
       </div>
     </div>

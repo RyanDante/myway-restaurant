@@ -1,4 +1,5 @@
 import React from "react";
+import { RESTAURANT_INFO } from "@/lib/constants";
 import { GoldDivider } from "@/components/ui/GoldDivider";
 import { SectionLabel } from "@/components/ui/SectionLabel";
 
@@ -52,7 +53,7 @@ export default function AccessibilityStatementPage() {
           <ul className="list-disc list-inside pl-4 space-y-1.5 text-neutral-400">
             <li>Wheelchair-friendly entrance ramps and corridors.</li>
             <li>Fully accessible bathroom facilities.</li>
-            <li>Adaptable seating arrangements. Please mention any specific table setup needs in the "Special Requests" field of your table reservation form.</li>
+            <li>Adaptable seating arrangements. Please mention any specific table setup needs in the &ldquo;Special Requests&rdquo; field of your table reservation form.</li>
           </ul>
         </section>
 
@@ -64,7 +65,7 @@ export default function AccessibilityStatementPage() {
             Accessibility is an ongoing process. If you encounter any technical obstacles while accessing our platform, or if you have suggestions for improvement, please share your thoughts:
           </p>
           <p className="text-neutral-400">
-            Email: <span className="text-gold-500">accessibility@myway-restaurant.com</span><br />
+            Email: <span className="text-gold-500">{RESTAURANT_INFO.accessibilityEmail}</span><br />
             Phone: <span className="text-gold-500">+237 6 51 37 18 00</span>
           </p>
         </section>

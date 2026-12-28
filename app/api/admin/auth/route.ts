@@ -20,7 +20,8 @@ export async function POST(req: Request) {
     }
 
     return NextResponse.json({ success: false, error: "Invalid Passcode" }, { status: 401 });
-  } catch (error: any) {
+  } catch (error) {
+    console.error("Admin login failed:", error);
     return NextResponse.json({ error: "Server error" }, { status: 500 });
   }
 }

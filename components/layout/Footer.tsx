@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { FaInstagram,FaFacebook, FaTiktok } from 'react-icons/fa';
 import { RESTAURANT_INFO } from "@/lib/constants";
+import { HOURS_SUMMARY } from "@/lib/hours";
 
 export function Footer() {
   return (
@@ -49,9 +50,11 @@ export function Footer() {
             Hours & Location
           </h3>
           <div className="text-sm text-neutral-400 space-y-2 font-light">
-            <p>Mon: Closed</p>
-            <p>Tue - Fri: {RESTAURANT_INFO.hours.weekdays}</p>
-            <p>Sat - Sun: {RESTAURANT_INFO.hours.weekends}</p>
+            {HOURS_SUMMARY.map(({ label, hours }) => (
+              <p key={label}>
+                {label}: {hours}
+              </p>
+            ))}
             <p className="pt-2">{RESTAURANT_INFO.address}</p>
           </div>
         </div>

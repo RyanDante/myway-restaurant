@@ -23,7 +23,7 @@ export async function GET() {
     }));
 
     return NextResponse.json({ source: "firebase", data: menuItems });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Failed to query menu from Firebase Firestore:", error);
     return NextResponse.json({ source: "fallback-on-error", data: FALLBACK_MENU });
   }
@@ -64,8 +64,8 @@ export async function POST(req: Request) {
     await db.collection("menu").doc(docId).set(newItem);
 
     return NextResponse.json({ success: true, data: newItem });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Failed to add menu item:", error);
-    return NextResponse.json({ error: error.message || "Internal server error" }, { status: 500 });
+    return NextResponse.json({ error: "Could not add the menu item. Please try again." }, { status: 500 });
   }
 }
