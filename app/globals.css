@@ -137,10 +137,10 @@ body {
     radial-gradient(90% 50% at 50% 100%, rgb(214 150 74 / 0.14), transparent),
     #0e0c09;
   will-change: transform;
-  animation: serving-rise calc(460ms * var(--pace)) cubic-bezier(0.3, 0.7, 0.2, 1) both;
+  animation: serving-rise var(--rise) cubic-bezier(0.3, 0.7, 0.2, 1) both;
 }
 .serving[data-lifting] .serving-dome {
-  animation: serving-lift calc(700ms * var(--pace)) cubic-bezier(0.7, 0, 0.25, 1) both;
+  animation: serving-lift var(--lift) cubic-bezier(0.6, 0, 0.3, 1) both;
 }
 .serving-knob {
   position: absolute;
@@ -160,18 +160,8 @@ body {
 }
 .serving-name span {
   display: inline-block;
-  animation: serving-letter 380ms ease-out both;
-  animation-delay: calc((240ms + 260ms * var(--i) / var(--letters)) * var(--pace));
-}
-.serving-plate {
-  width: min(16rem, 50vw);
-  height: 1px;
-  margin-top: 1rem;
-  background: linear-gradient(90deg, transparent, var(--gold-400), transparent);
-  /* Breathes while a slow page is still on its way */
-  animation:
-    serving-plate 500ms ease-out 300ms both,
-    serving-wait 800ms ease-in-out 1200ms infinite alternate;
+  animation: serving-letter calc(var(--rise) * 0.75) ease-out both;
+  animation-delay: calc(var(--rise) * (0.45 + 0.55 * var(--i) / var(--letters)));
 }
 /* Warm light spilling from under the lid */
 .serving-glow {
@@ -198,13 +188,23 @@ body {
     transform: translateY(0.35em);
   }
 }
-@keyframes serving-wait {
-  to {
-    opacity: 0.25;
-  }
+
+/* Shows a tap was heard while the next page downloads. Quick pages arrive before it appears. */
+.serving-thread {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 100;
+  height: 3px;
+  background: linear-gradient(90deg, var(--gold-600), var(--gold-300));
+  transform-origin: left;
+  pointer-events: none;
+  animation: serving-thread 12s cubic-bezier(0.1, 0.6, 0.2, 1) 150ms both;
 }
-@keyframes serving-plate {
+@keyframes serving-thread {
   from {
     transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(0.94);
   }
 }

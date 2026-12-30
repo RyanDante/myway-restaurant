@@ -1,3 +1,4 @@
+import { ServedPage } from "@/components/layout/ServedPage";
 import { MenuBrowser } from "@/components/menu/MenuBrowser";
 import { markMissingPhotos } from "@/lib/dish-photos";
 import { isLang } from "@/lib/i18n";
@@ -11,12 +12,12 @@ export default async function MenuPage({ params }: { params: Promise<{ lang: str
   const menu = await markMissingPhotos(await getPublicMenu());
 
   return (
-    <>
+    <ServedPage>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={jsonLdHtml(menuJsonLd(isLang(lang) ? lang : "en", menu))}
       />
       <MenuBrowser menu={menu} />
-    </>
+    </ServedPage>
   );
 }

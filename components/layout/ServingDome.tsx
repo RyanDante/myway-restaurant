@@ -1,98 +1,131 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { usePathname } from "next/navigation";
 import { nameOfNextPage } from "@/lib/page-change";
+import { setTrip } from "./page-trip";
 
-/** Matches the serving-* animations in globals.css. */
-const RISE_MS = 460;
-const NAME_MS = 420;
-const LIFT_MS = 700;
-/** After the first time, the same moment passes quicker. */
-const LATER_PACE = 0.8;
-/** On a very slow connection, give the old page back rather than hide it for longer. */
-const GIVE_UP_MS = 10_000;
+/** Times in milliseconds. The first change of a visit is the full moment, and later ones keep out of the way. */
+const FULL = { rise: 460, read: 860, lift: 700 };
+const BRIEF = { rise: 340, read: 500, lift: 520 };
+/** If the new page is still not in place this long after the dome closed, lift it anyway. */
+const GIVE_UP_MS = 6000;
 
+type Stage = "waiting" | "covering" | "lifting";
 interface Serving {
   id: number;
   name: string;
-  pace: number;
-  isLifting: boolean;
+  stage: Stage;
+  times: typeof FULL;
 }
 
 /**
- * The change between pages: a serving dome rises over the old page, its name lights up, and the lid
- * lifts off the new one. One screen-sized layer that only moves, and is gone afterwards, because the
- * menu is too long for phones to animate or photograph. Going back is left to the browser.
+ * The change between pages: a serving dome rises over the old page, the next page's name lights up, and
+ * the lid lifts off the new one. The links still do the navigating, from the moment they are tapped. The
+ * dome only rises once the new page has downloaded, so on a slow connection people keep the page they
+ * were reading, with a gold thread across the top to show their tap was heard.
+ *
+ * It is one screen-sized layer that only moves, and is gone afterwards, because the menu is too long for
+ * phones to animate or photograph. Going back is left to the browser.
  */
 export function ServingDome() {
-  const router = useRouter();
   const pathname = usePathname();
   const [serving, setServing] = useState<Serving | null>(null);
-  const count = useRef(0);
   /** Set while the screen is covered. Called when the new page is in place. */
   const lift = useRef<(() => void) | null>(null);
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   useEffect(() => {
-    const later = (action: () => void, ms: number) => timers.current.push(setTimeout(action, ms));
-    const clear = () => timers.current.splice(0).forEach(clearTimeout);
-    let isCovering = false;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const later = (action: () => void, ms: number) => timers.push(setTimeout(action, ms));
+    let id = 0;
+    let served = 0;
 
-    // Before the links' own handlers, which do nothing once the click is prevented
+    const stop = () => {
+      timers.splice(0).forEach(clearTimeout);
+      setTrip(null);
+      lift.current = null;
+    };
+    const cancel = () => {
+      stop();
+      setServing(null);
+    };
+
+    const start = (name: string) => {
+      stop();
+      const times = served ? BRIEF : FULL;
+      const trip = { id: ++id, name, times };
+      const show = (stage: Stage) => setServing({ ...trip, stage });
+      let uncover = () => {};
+      const covered = new Promise<void>((resolve) => (uncover = resolve));
+      let hasArrived = false;
+
+      setTrip({
+        covered,
+        // Called while React renders the new page, so the work waits until that is over
+        arrive: () => {
+          if (hasArrived) return;
+          hasArrived = true;
+          later(() => {
+            if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+              lift.current = cancel;
+              return uncover();
+            }
+            served++;
+            const readableAt = performance.now() + times.read;
+            show("covering");
+            later(() => {
+              lift.current = () => {
+                stop();
+                later(() => {
+                  show("lifting");
+                  later(() => setServing(null), times.lift);
+                }, Math.max(0, readableAt - performance.now()));
+              };
+              later(() => lift.current?.(), GIVE_UP_MS);
+              uncover();
+            }, times.rise);
+          }, 0);
+        },
+      });
+      show("waiting");
+    };
+
+    // Before the links' own handlers, so the trip is known by the time the new page renders
     const onClick = (event: MouseEvent) => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const link = event.target instanceof Element ? event.target.closest("a") : null;
       if (!link?.href || link.target || link.hasAttribute("download")) return;
-      const to = new URL(link.href);
-      const name = nameOfNextPage(to, new URL(location.href));
-      if (!name || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-      event.preventDefault();
-      if (isCovering) return;
-      isCovering = true;
-      clear();
-      const id = ++count.current;
-      const pace = id === 1 ? 1 : LATER_PACE;
-      const readableAt = performance.now() + (RISE_MS + NAME_MS) * pace;
-      setServing({ id, name, pace, isLifting: false });
-
-      later(() => {
-        lift.current = () => {
-          lift.current = null;
-          clear();
-          later(() => {
-            isCovering = false;
-            setServing((now) => now && { ...now, isLifting: true });
-            later(() => setServing(null), LIFT_MS * pace);
-          }, Math.max(0, readableAt - performance.now()));
-        };
-        later(() => lift.current?.(), GIVE_UP_MS);
-        router.push(to.pathname + to.search + to.hash);
-      }, RISE_MS * pace);
+      const name = nameOfNextPage(new URL(link.href), new URL(location.href));
+      if (name) start(name);
     };
 
     document.addEventListener("click", onClick, true);
+    window.addEventListener("popstate", cancel);
     return () => {
       document.removeEventListener("click", onClick, true);
-      clear();
+      window.removeEventListener("popstate", cancel);
+      stop();
     };
-  }, [router]);
+  }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     lift.current?.();
   }, [pathname]);
 
   if (!serving) return null;
-  const letters = [...serving.name];
+  const { id, name, stage, times } = serving;
+  if (stage === "waiting") return <div key={`${id}-wait`} aria-hidden="true" className="serving-thread" />;
 
+  const letters = [...name];
   return (
     <div
-      key={serving.id}
+      key={id}
       aria-hidden="true"
       className="serving"
-      data-lifting={serving.isLifting || undefined}
-      style={{ "--pace": serving.pace, "--letters": letters.length } as CSSProperties}
+      data-lifting={stage === "lifting" || undefined}
+      style={
+        { "--rise": `${times.rise}ms`, "--lift": `${times.lift}ms`, "--letters": letters.length } as CSSProperties
+      }
     >
       <div className="serving-dome">
         <div className="serving-knob" />
@@ -103,7 +136,6 @@ export function ServingDome() {
             </span>
           ))}
         </div>
-        <div className="serving-plate" />
         <div className="serving-glow" />
       </div>
     </div>
