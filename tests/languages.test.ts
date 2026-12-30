@@ -9,6 +9,7 @@ import { FALLBACK_MENU } from "@/lib/fallback-menu";
 import { errorText } from "@/lib/french-errors";
 import { formatSlot, hoursLines } from "@/lib/hours";
 import { barePath, langOf, localePath } from "@/lib/i18n";
+import { nameOfNextPage } from "@/lib/page-change";
 import { jsonLdHtml, menuJsonLd, pageMetadata } from "@/lib/seo";
 import { contactSchema, reservationSchema } from "@/lib/validations";
 import nextConfig from "@/next.config";
@@ -66,6 +67,22 @@ describe("addresses", () => {
     expect(urls).toHaveLength(18);
     expect(new Set(urls).size).toBe(18);
     expect(urls.some((url) => url.includes("admin"))).toBe(false);
+  });
+});
+
+describe("the change between pages", () => {
+  const next = (to: string, here = "/en/menu") => nameOfNextPage(new URL(to, SITE_URL), new URL(here, SITE_URL));
+
+  it("names the next page in its own language", () => {
+    expect(next("/en/reservations?preorder=pizza-7")).toBe("Your Table");
+    expect(next("/fr/about", "/fr")).toBe("Notre histoire");
+    expect(next("/en")).toBe("Welcome");
+  });
+
+  it("leaves other links to the browser: same page, other language, admin and other sites", () => {
+    for (const to of ["/en/menu#desserts", "/fr/menu", "/admin", "/share.jpg", "https://wa.me/237676614893", "tel:+237676614893"]) {
+      expect(next(to), to).toBeNull();
+    }
   });
 });
 

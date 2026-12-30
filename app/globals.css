@@ -107,3 +107,104 @@ body {
 ::highlight(letters-gone) {
   color: transparent;
 }
+
+/* The change between pages: a serving dome covers the old page and lifts off the new one. See ServingDome.tsx */
+.serving {
+  --crown: min(24vw, 24vh);
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  contain: strict;
+}
+.serving[data-lifting] {
+  pointer-events: none;
+}
+/* Taller than the screen by its rounded crown, so the screen is full once the crown has passed the top */
+.serving-dome {
+  position: absolute;
+  inset: calc(var(--crown) * -1) 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-top: var(--crown);
+  border-top: 2px solid var(--gold-400);
+  border-bottom: 3px solid var(--gold-400);
+  border-radius: 50% 50% 0 0 / var(--crown) var(--crown) 0 0;
+  background:
+    radial-gradient(55% 40% at 26% 20%, rgb(214 150 74 / 0.2), transparent),
+    radial-gradient(90% 50% at 50% 100%, rgb(214 150 74 / 0.14), transparent),
+    #0e0c09;
+  will-change: transform;
+  animation: serving-rise calc(460ms * var(--pace)) cubic-bezier(0.3, 0.7, 0.2, 1) both;
+}
+.serving[data-lifting] .serving-dome {
+  animation: serving-lift calc(700ms * var(--pace)) cubic-bezier(0.7, 0, 0.25, 1) both;
+}
+.serving-knob {
+  position: absolute;
+  top: -22px;
+  left: calc(50% - 13px);
+  width: 26px;
+  height: 22px;
+  border-radius: 50% 50% 30% 30%;
+  background: linear-gradient(120deg, var(--gold-200), var(--gold-600));
+}
+.serving-name {
+  /* Long names shrink to fit a phone */
+  font-size: min(6.5rem, 13vw, calc(135vw / var(--letters)));
+  line-height: 1.2;
+  white-space: pre;
+  color: var(--gold-300);
+}
+.serving-name span {
+  display: inline-block;
+  animation: serving-letter 380ms ease-out both;
+  animation-delay: calc((240ms + 260ms * var(--i) / var(--letters)) * var(--pace));
+}
+.serving-plate {
+  width: min(16rem, 50vw);
+  height: 1px;
+  margin-top: 1rem;
+  background: linear-gradient(90deg, transparent, var(--gold-400), transparent);
+  /* Breathes while a slow page is still on its way */
+  animation:
+    serving-plate 500ms ease-out 300ms both,
+    serving-wait 800ms ease-in-out 1200ms infinite alternate;
+}
+/* Warm light spilling from under the lid */
+.serving-glow {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  height: 38vh;
+  background: radial-gradient(60% 100% at 50% 0, rgb(255 218 160 / 0.45), rgb(214 150 74 / 0.16) 50%, transparent);
+}
+@keyframes serving-rise {
+  from {
+    transform: translateY(calc(100% + 24px));
+  }
+}
+@keyframes serving-lift {
+  to {
+    transform: translateY(calc(-100% - 38vh));
+  }
+}
+@keyframes serving-letter {
+  from {
+    opacity: 0;
+    transform: translateY(0.35em);
+  }
+}
+@keyframes serving-wait {
+  to {
+    opacity: 0.25;
+  }
+}
+@keyframes serving-plate {
+  from {
+    transform: scaleX(0);
+  }
+}
