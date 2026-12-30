@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { startTransition, useEffect, useState } from "react";
 import { type MenuItem } from "@/lib/constants";
+import { currentTrip } from "@/components/layout/page-trip";
 import { MenuControls } from "@/components/menu/MenuControls";
 import { CategoryBar } from "@/components/menu/CategoryBar";
 import { FilterDrawer } from "@/components/menu/FilterDrawer";
@@ -9,6 +10,11 @@ import { MenuList } from "@/components/menu/MenuList";
 import { useCopy, useLang } from "@/components/use-lang";
 import { CATEGORIES } from "@/lib/categories";
 import { MENU_COPY } from "./copy";
+
+/** About a dozen dishes, so nobody scrolls to the end before the rest of the menu follows. */
+const FIRST_SECTIONS = 4;
+/** By then the dome has lifted. See ServingDome.tsx */
+const REST_AFTER_MS = 700;
 
 /** The dishes come with the page, so search engines and slow phones see them without waiting. */
 export function MenuBrowser({ menu }: { menu: MenuItem[] }) {
@@ -19,6 +25,15 @@ export function MenuBrowser({ menu }: { menu: MenuItem[] }) {
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   const [activeCategory, setActiveCategory] = useState<string>("starters");
+
+  // Building all the dishes at once keeps a slow phone waiting, so when coming from another page the
+  // first sections go first. A page opened directly has the whole menu from the start.
+  const [isWhole, setIsWhole] = useState(() => !currentTrip());
+  useEffect(() => {
+    if (isWhole) return;
+    const timer = setTimeout(() => startTransition(() => setIsWhole(true)), REST_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [isWhole]);
 
   // Filters state
   /** Null until a visitor sets a limit, so every dish shows at first, whatever it costs. */
@@ -53,7 +68,7 @@ export function MenuBrowser({ menu }: { menu: MenuItem[] }) {
     });
 
     return () => observer.disconnect();
-  }, [menu]);
+  }, [menu, isWhole]);
 
   // Fuzzy matching check
   const fuzzyMatch = (text: string, query: string) => {
@@ -172,7 +187,7 @@ export function MenuBrowser({ menu }: { menu: MenuItem[] }) {
       <div className="max-w-7xl mx-auto px-6 mt-12 w-full">
         <MenuList
           filteredMenu={filteredMenu}
-          categories={categories}
+          categories={isWhole ? categories : categories.slice(0, FIRST_SECTIONS)}
           categoryLabels={CATEGORIES}
           currentLang={currentLang}
           viewMode={viewMode}
