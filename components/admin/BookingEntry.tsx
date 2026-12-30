@@ -6,8 +6,8 @@ import { FaWhatsapp } from "react-icons/fa";
 import { AdminError, adminApi, errorText } from "@/lib/admin-session";
 import { canBeNoShow, isPending, receivedAt, whatsappDigits } from "@/lib/bookings";
 import type { MenuItem } from "@/lib/constants";
-import { parseGuestOrders } from "@/lib/email-templates";
 import { formatBookingDate } from "@/lib/hours";
+import { preorderLines } from "@/lib/preorder";
 import { cn } from "@/lib/utils";
 import type { Reservation } from "@/types";
 import { Button, buttonClass, FIELD } from "./ui";
@@ -32,16 +32,16 @@ const RESULT = {
   no_show: "is marked as a no-show",
 };
 
-function preorderLines(booking: Reservation, menu: MenuItem[]): string[] {
-  if (booking.preorderType === "different") {
-    return parseGuestOrders(booking.guestOrders).map(
-      ({ guest, food, drink }) =>
-        `Guest ${guest}: ${[food?.nameEn, drink?.nameEn].filter(Boolean).join(" and ")}`,
-    );
-  }
-  if (!booking.preorderedFood) return [];
-  const dish = menu.find(({ id }) => id === booking.preorderedFood)?.nameEn ?? booking.preorderedFood;
-  return [`${booking.guests} x ${dish}`];
+/** One line for each guest, or a single one when everyone has the same. */
+function preorderText(booking: Reservation, menu: MenuItem[]): string[] {
+  const lines = preorderLines(booking, menu);
+  const guests = [...new Set(lines.map(({ guest }) => guest))];
+  return guests.map((guest) => {
+    const theirs = lines.filter((line) => line.guest === guest);
+    return guest === null
+      ? theirs.map(({ amount, nameEn }) => `${amount} x ${nameEn}`).join(", ")
+      : `Guest ${guest}: ${theirs.map(({ nameEn }) => nameEn).join(" and ")}`;
+  });
 }
 
 function Line({ icon: Icon, label, children }: { icon: typeof Phone; label: string; children: React.ReactNode }) {
@@ -72,7 +72,7 @@ export function BookingEntry({
   const [draft, setDraft] = useState<string | null>(null);
 
   const status = STATUS[booking.status] ?? STATUS.pending;
-  const preorder = preorderLines(booking, menu);
+  const preorder = preorderText(booking, menu);
   const whatsapp = whatsappDigits(booking.phone);
   const [clock, period] = booking.time.split(" ");
 

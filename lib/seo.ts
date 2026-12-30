@@ -104,7 +104,7 @@ export const menuJsonLd = (lang: Lang, menu: MenuItem[]) => {
           "@type": "MenuItem",
           name: text(item.nameEn, item.nameFr),
           description: text(item.descriptionEn, item.descriptionFr) || undefined,
-          image: item.image ? getCloudinaryImageUrl(item.image) : undefined,
+          image: item.image && !item.noPhoto ? getCloudinaryImageUrl(item.image) : undefined,
           offers: {
             "@type": "Offer",
             price: item.price,

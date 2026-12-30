@@ -6,9 +6,10 @@ import {
   bookingConfirmedEmail,
   bookingReceivedEmail,
   contactAlertEmail,
+  type EmailBooking,
   type EmailContent,
 } from "./email-templates";
-import type { ContactInput, ReservationInput, SiteSettings } from "./validations";
+import type { ContactInput, SiteSettings } from "./validations";
 
 interface Message extends EmailContent {
   to: string;
@@ -126,7 +127,7 @@ function emailCustomer(label: string, content: EmailContent, to: string, setting
 }
 
 /** New booking: alerts the restaurant and tells the customer the request arrived. Never throws. */
-export async function sendBookingReceived(booking: ReservationInput, settings: SiteSettings) {
+export async function sendBookingReceived(booking: EmailBooking, settings: SiteSettings) {
   // Sent independently, so one failing does not stop the other.
   await Promise.all([
     alertRestaurant("restaurant alert", bookingAlertEmail(booking), booking.email, settings),
@@ -137,7 +138,7 @@ export async function sendBookingReceived(booking: ReservationInput, settings: S
 
 /** Staff confirmed or cancelled: tells the customer. Returns whether the email was sent. */
 export function sendBookingAnswer(
-  booking: ReservationInput,
+  booking: EmailBooking,
   answer: "confirmed" | "cancelled",
   wasConfirmed: boolean,
   settings: SiteSettings,

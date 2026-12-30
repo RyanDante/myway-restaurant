@@ -32,6 +32,8 @@ const FRENCH: Record<string, string> = {
     "Désolé, nous n’avons pas pu enregistrer votre réservation. Réessayez ou appelez le +237 676 61 48 93 pour réserver votre table.",
   "We could not send your message. Please call +237 676 61 48 93.":
     "Nous n’avons pas pu envoyer votre message. Appelez le +237 676 61 48 93.",
+  "A dish you chose is no longer available. Please check your pre-order.":
+    "Un plat choisi n’est plus disponible. Vérifiez votre précommande.",
   "Too many messages. Please try again in an hour or call +237 676 61 48 93.":
     "Trop de messages. Réessayez dans une heure ou appelez le +237 676 61 48 93.",
   "Sorry, we could not send your message. Please try again, or call +237 676 61 48 93.":

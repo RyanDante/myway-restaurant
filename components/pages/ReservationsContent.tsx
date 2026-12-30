@@ -5,6 +5,7 @@ import { ReservationForm } from "@/components/forms/ReservationForm";
 import { PageHeading } from "@/components/ui/PageHeading";
 import { useCopy } from "@/components/use-lang";
 import { defineCopy } from "@/lib/i18n";
+import type { BookableDish } from "@/types";
 
 const COPY = defineCopy({
   en: {
@@ -21,7 +22,7 @@ const COPY = defineCopy({
   },
 });
 
-export function ReservationsContent() {
+export function ReservationsContent({ menu }: { menu: BookableDish[] }) {
   const t = useCopy(COPY);
   return (
     <div className="py-24 px-6 max-w-7xl mx-auto w-full">
@@ -34,7 +35,7 @@ export function ReservationsContent() {
           <div className="text-center text-neutral-500 text-xs py-10 uppercase tracking-widest">{t.loading}</div>
         }
       >
-        <ReservationForm />
+        <ReservationForm menu={menu} />
       </Suspense>
     </div>
   );

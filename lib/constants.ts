@@ -70,6 +70,8 @@ export interface MenuItem {
   dietary?: string[];
   featured?: boolean;
   soldOut?: boolean;
+  /** Worked out when the menu page is built, never saved. */
+  noPhoto?: boolean;
 }
 
 export { FALLBACK_MENU };

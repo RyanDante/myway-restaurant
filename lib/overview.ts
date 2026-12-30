@@ -1,7 +1,7 @@
 import type { MenuItem } from "./constants";
 import { addDays, byVisit, isExpected, slotMinutes, weekday, whatsappDigits } from "./bookings";
-import { parseGuestOrders } from "./email-templates";
 import { OPENING_HOURS, restaurantNow } from "./hours";
+import { preorderLines } from "./preorder";
 import type { Reservation } from "@/types";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -38,16 +38,8 @@ const guestKey = ({ phone, email }: Reservation) => whatsappDigits(phone ?? "") 
 /** Dishes ordered ahead for these bookings, the most wanted first. */
 function preorders(bookings: Reservation[], menu: MenuItem[]) {
   const dishes = new Map<string, number>();
-  const add = (name: string | undefined, amount: number) => name && dishes.set(name, (dishes.get(name) ?? 0) + amount);
-  for (const booking of bookings) {
-    if (booking.preorderType === "different") {
-      for (const { food, drink } of parseGuestOrders(booking.guestOrders)) {
-        add(food?.nameEn, 1);
-        add(drink?.nameEn, 1);
-      }
-    } else if (booking.preorderedFood) {
-      add(menu.find(({ id }) => id === booking.preorderedFood)?.nameEn ?? booking.preorderedFood, booking.guests);
-    }
+  for (const { nameEn, amount } of bookings.flatMap((booking) => preorderLines(booking, menu))) {
+    dishes.set(nameEn, (dishes.get(nameEn) ?? 0) + amount);
   }
   return [...dishes].map(([name, amount]) => ({ name, amount })).sort((a, b) => b.amount - a.amount);
 }

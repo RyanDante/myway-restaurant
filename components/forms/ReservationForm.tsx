@@ -1,17 +1,18 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
-import { RESERVATION_SLOTS, FALLBACK_MENU, RESTAURANT_INFO, type MenuItem } from "@/lib/constants";
+import { RESERVATION_SLOTS, RESTAURANT_INFO } from "@/lib/constants";
 import { dateError, formatBookingDate, formatSlot, restaurantNow, slotHasPassed } from "@/lib/hours";
 import { dishPrice, formatPrice } from "@/lib/utils";
 import { useSiteSettings } from "@/components/SiteSettingsProvider";
 import { SuccessDialog } from "@/components/ui/SuccessDialog";
 import { useCopy, useLang, useLocalePath } from "@/components/use-lang";
-import { DRINK_CATEGORIES } from "@/lib/categories";
+import { CATEGORIES, DRINK_CATEGORIES } from "@/lib/categories";
 import { errorText } from "@/lib/french-errors";
-import { defineCopy } from "@/lib/i18n";
+import { defineCopy, type Lang } from "@/lib/i18n";
 import { reservationSchema, type ReservationInput } from "@/lib/validations";
+import type { BookableDish } from "@/types";
 import { useSearchParams } from "next/navigation";
 import { Utensils, GlassWater, Receipt, ChevronDown } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -37,8 +38,8 @@ const COPY = defineCopy({
     guest: "Guest",
     food: "Food",
     drink: "Drink",
-    selectFood: "{t.selectFood}",
-    selectDrink: "{t.selectDrink}",
+    selectFood: "-- Select Food --",
+    selectDrink: "-- Select Drink --",
     receipt: "Pre-order Receipt",
     total: "Grand Total",
     requests: "Special Requests (Optional)",
@@ -98,15 +99,35 @@ interface GuestOrder {
   drinkId: string;
 }
 
-export function ReservationForm() {
+/** Dishes for a dropdown, grouped like the menu page. */
+function DishOptions({ dishes, lang, soldOutText }: { dishes: BookableDish[]; lang: Lang; soldOutText: string }) {
+  return Object.entries(CATEGORIES).map(([category, label]) => {
+    const inCategory = dishes.filter((dish) => dish.category === category);
+    if (inCategory.length === 0) return null;
+    return (
+      <optgroup key={category} label={label[lang]}>
+        {inCategory.map((dish) => (
+          <option key={dish.id} value={dish.id} disabled={dish.soldOut}>
+            {(lang === "fr" && dish.nameFr) || dish.nameEn} ({dish.soldOut ? soldOutText : dishPrice(dish.price, lang)})
+          </option>
+        ))}
+      </optgroup>
+    );
+  });
+}
+
+export function ReservationForm({ menu }: { menu: BookableDish[] }) {
   const t = useCopy(COPY);
   const lang = useLang();
   const href = useLocalePath();
-  const nameOf = (item: MenuItem) => (lang === "fr" ? item.nameFr || item.nameEn : item.nameEn);
+  const nameOf = (item: BookableDish) => (lang === "fr" ? item.nameFr || item.nameEn : item.nameEn);
   const searchParams = useSearchParams();
   const { bookingsOpen } = useSiteSettings();
+  // Replaced when the server says that a dish has gone since the page loaded
+  const [dishes, setDishes] = useState(menu);
+  const findDish = (id: string | undefined) => dishes.find((dish) => dish.id === id);
   // Set when the visitor came from a dish on the menu page
-  const preorderedItem = FALLBACK_MENU.find((item) => item.id === searchParams.get("preorder"));
+  const preorderedItem = dishes.find((dish) => dish.id === searchParams.get("preorder") && !dish.soldOut);
 
   const [formData, setFormData] = useState<ReservationInput>({
     name: "",
@@ -133,28 +154,23 @@ export function ReservationForm() {
   const [sentBooking, setSentBooking] = useState<ReservationInput | null>(null);
   const [showSuccess, setShowSuccess] = useState(false);
 
-  // Dishes staff marked as sold out. If this cannot be loaded, everything stays available.
-  const [soldOutIds, setSoldOutIds] = useState<string[]>([]);
-  useEffect(() => {
-    fetch("/api/menu")
-      .then((res) => res.json())
-      .then(({ data }: { data: MenuItem[] }) => {
-        const ids = data.filter((item) => item.soldOut).map((item) => item.id);
-        setSoldOutIds(ids);
-        // A link to a dish can be older than its sold out mark
-        setFormData((prev) =>
-          prev.preorderedFood && ids.includes(prev.preorderedFood)
-            ? { ...prev, preorderType: "none", preorderedFood: "" }
-            : prev,
-        );
-      })
-      .catch(() => {});
-  }, []);
-  const isSoldOut = (item: MenuItem) => soldOutIds.includes(item.id);
+  const foodItems = dishes.filter((item) => !DRINK_CATEGORIES.includes(item.category));
+  const drinkItems = dishes.filter((item) => DRINK_CATEGORIES.includes(item.category));
 
-  // Categorize menu items for dropdown lists
-  const foodItems = FALLBACK_MENU.filter((item) => !DRINK_CATEGORIES.includes(item.category));
-  const drinkItems = FALLBACK_MENU.filter((item) => DRINK_CATEGORIES.includes(item.category));
+  /** Shows the menu as it is now, and clears choices that can no longer be ordered. */
+  const replaceDishes = (current: BookableDish[]) => {
+    const keep = (id = "") => (current.some((dish) => dish.id === id && !dish.soldOut) ? id : "");
+    setDishes(current);
+    setFormData((prev) => ({ ...prev, preorderedFood: keep(prev.preorderedFood) }));
+    setGuestOrders((prev) =>
+      Object.fromEntries(
+        Object.entries(prev).map(([guest, { foodId, drinkId }]) => [
+          guest,
+          { foodId: keep(foodId), drinkId: keep(drinkId) },
+        ]),
+      ),
+    );
+  };
 
   // Only the guests still in the party: lowering the count drops the extra choices
   const activeGuestOrders = Object.fromEntries(
@@ -184,7 +200,7 @@ export function ReservationForm() {
       ...prev,
       preorderType: type,
       preorderedFood:
-        type === "same" ? prev.preorderedFood || FALLBACK_MENU.find((item) => !isSoldOut(item))?.id || "" : "",
+        type === "same" ? prev.preorderedFood || dishes.find((item) => !item.soldOut)?.id || "" : "",
     }));
   };
 
@@ -207,9 +223,7 @@ export function ReservationForm() {
     if (formData.preorderType === "none") return 0;
 
     if (formData.preorderType === "same") {
-      const selectedItem = FALLBACK_MENU.find(
-        (item) => item.id === formData.preorderedFood,
-      );
+      const selectedItem = findDish(formData.preorderedFood);
       if (!selectedItem) return 0;
       return selectedItem.price * formData.guests;
     }
@@ -218,11 +232,11 @@ export function ReservationForm() {
     let total = 0;
     Object.values(activeGuestOrders).forEach((order) => {
       if (order.foodId) {
-        const food = FALLBACK_MENU.find((item) => item.id === order.foodId);
+        const food = findDish(order.foodId);
         if (food) total += food.price;
       }
       if (order.drinkId) {
-        const drink = FALLBACK_MENU.find((item) => item.id === order.drinkId);
+        const drink = findDish(order.drinkId);
         if (drink) total += drink.price;
       }
     });
@@ -265,11 +279,12 @@ export function ReservationForm() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ ...result.data, contactUrl }),
+        body: JSON.stringify({ ...result.data, lang, contactUrl }),
       });
 
       if (!response.ok) {
         const errData = await response.json().catch(() => null);
+        if (errData?.menu) replaceDishes(errData.menu);
         throw new Error(
           errData?.error ||
             "Sorry, we could not save your booking. Please call +237 676 61 48 93 to reserve your table.",
@@ -536,11 +551,10 @@ export function ReservationForm() {
                   className="w-full bg-black/50 border border-neutral-800 focus:border-gold-500/50 text-white rounded-lg px-4 py-2.5 outline-none transition-colors text-sm appearance-none cursor-pointer"
                   required
                 >
-                  {FALLBACK_MENU.map((item) => (
-                    <option key={item.id} value={item.id} disabled={isSoldOut(item)}>
-                      {nameOf(item)} ({isSoldOut(item) ? t.soldOut : dishPrice(item.price, lang)})
-                    </option>
-                  ))}
+                  <option value="" disabled>
+                    {t.selectItem}
+                  </option>
+                  <DishOptions dishes={dishes} lang={lang} soldOutText={t.soldOut} />
                 </select>
                 <ChevronDown className="absolute right-3.5 top-3.5 w-4 h-4 text-neutral-600 pointer-events-none" />
               </div>
@@ -604,11 +618,7 @@ export function ReservationForm() {
                                 className="w-full bg-neutral-950/80 border border-neutral-850 text-neutral-200 rounded px-2.5 py-1.5 outline-none text-xs appearance-none cursor-pointer"
                               >
                                 <option value="">{t.selectFood}</option>
-                                {foodItems.map((item) => (
-                                  <option key={item.id} value={item.id} disabled={isSoldOut(item)}>
-                                    {nameOf(item)} ({isSoldOut(item) ? t.soldOut : dishPrice(item.price, lang)})
-                                  </option>
-                                ))}
+                                <DishOptions dishes={foodItems} lang={lang} soldOutText={t.soldOut} />
                               </select>
                               <ChevronDown className="absolute right-2 top-2.5 w-3.5 h-3.5 text-neutral-600 pointer-events-none" />
                             </div>
@@ -628,11 +638,7 @@ export function ReservationForm() {
                                 className="w-full bg-neutral-950/80 border border-neutral-850 text-neutral-200 rounded px-2.5 py-1.5 outline-none text-xs appearance-none cursor-pointer"
                               >
                                 <option value="">{t.selectDrink}</option>
-                                {drinkItems.map((item) => (
-                                  <option key={item.id} value={item.id} disabled={isSoldOut(item)}>
-                                    {nameOf(item)} ({isSoldOut(item) ? t.soldOut : dishPrice(item.price, lang)})
-                                  </option>
-                                ))}
+                                <DishOptions dishes={drinkItems} lang={lang} soldOutText={t.soldOut} />
                               </select>
                               <ChevronDown className="absolute right-2 top-2.5 w-3.5 h-3.5 text-neutral-600 pointer-events-none" />
                             </div>
@@ -671,9 +677,7 @@ export function ReservationForm() {
               <div className="space-y-2.5 text-sm font-sans">
                 {formData.preorderType === "same"
                   ? (() => {
-                      const match = FALLBACK_MENU.find(
-                        (item) => item.id === formData.preorderedFood,
-                      );
+                      const match = findDish(formData.preorderedFood);
                       return match ? (
                         <div className="flex justify-between items-baseline gap-4">
                           <span className="text-neutral-350">
@@ -687,12 +691,8 @@ export function ReservationForm() {
                       ) : null;
                     })()
                   : Object.entries(activeGuestOrders).map(([guestKey, order]) => {
-                      const food = FALLBACK_MENU.find(
-                        (item) => item.id === order.foodId,
-                      );
-                      const drink = FALLBACK_MENU.find(
-                        (item) => item.id === order.drinkId,
-                      );
+                      const food = findDish(order.foodId);
+                      const drink = findDish(order.drinkId);
                       if (!food && !drink) return null;
 
                       return (

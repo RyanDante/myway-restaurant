@@ -1,4 +1,5 @@
 import { MenuBrowser } from "@/components/menu/MenuBrowser";
+import { markMissingPhotos } from "@/lib/dish-photos";
 import { isLang } from "@/lib/i18n";
 import { getPublicMenu } from "@/lib/menu";
 import { jsonLdHtml, menuJsonLd, pageMetadata } from "@/lib/seo";
@@ -7,7 +8,7 @@ export const generateMetadata = pageMetadata("/menu");
 
 export default async function MenuPage({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
-  const menu = await getPublicMenu();
+  const menu = await markMissingPhotos(await getPublicMenu());
 
   return (
     <>

@@ -1,7 +1,10 @@
-import { FALLBACK_MENU, RESTAURANT_INFO, SITE_URL } from "./constants";
-import { formatBookingDate } from "./hours";
-import { formatPrice } from "./utils";
+import { ADDRESS, RESTAURANT_INFO, SITE_URL } from "./constants";
+import { formatBookingDate, formatSlot } from "./hours";
+import { defineCopy, localePath, type Lang } from "./i18n";
+import { preorderLines } from "./preorder";
+import { dishPrice } from "./utils";
 import type { ContactInput, ReservationInput } from "./validations";
+import type { PreorderLine } from "@/types";
 
 export interface EmailContent {
   subject: string;
@@ -21,47 +24,50 @@ export function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
-/** Reads the custom pre-orders saved with a booking. Returns nothing for missing or broken data. */
-export function parseGuestOrders(guestOrders: unknown) {
-  let orders: unknown = guestOrders;
-  if (typeof guestOrders === "string") {
-    try {
-      orders = JSON.parse(guestOrders || "{}");
-    } catch {
-      return [];
-    }
-  }
-  if (!orders || typeof orders !== "object") return [];
+const LABELS = defineCopy({
+  en: {
+    preorder: "Pre-order",
+    total: "Pre-order total",
+    guest: (guest: number, dish: string) => `Guest ${guest}: ${dish}`,
+    colon: ": ",
+    name: "Name",
+    phone: "Phone",
+    date: "Date",
+    time: "Time",
+    guests: "Guests",
+    requests: "Special requests",
+    signOff: `To change or cancel, call ${RESTAURANT_INFO.phone} or reply to this email.`,
+  },
+  fr: {
+    preorder: "Précommande",
+    total: "Total de la précommande",
+    guest: (guest: number, dish: string) => `Convive ${guest} : ${dish}`,
+    colon: " : ",
+    name: "Nom",
+    phone: "Téléphone",
+    date: "Date",
+    time: "Heure",
+    guests: "Convives",
+    requests: "Demandes particulières",
+    signOff: `Pour modifier ou annuler, appelez le ${RESTAURANT_INFO.phone} ou répondez à cet e-mail.`,
+  },
+});
 
-  const find = (id: unknown) => FALLBACK_MENU.find((item) => item.id === id);
-  return Object.entries(orders).flatMap(([guest, order]) => {
-    const food = find(order?.foodId);
-    const drink = find(order?.drinkId);
-    return food || drink ? [{ guest, food, drink }] : [];
-  });
-}
+/** What the emails need from a booking. The saved dishes and language are missing on older ones. */
+export type EmailBooking = ReservationInput & { preorder?: PreorderLine[] };
 
 /** Pre-ordered dishes as plain rows, ending with the total. */
-export function preorderRows(booking: ReservationInput): Row[] {
-  if (booking.preorderType === "same") {
-    const item = FALLBACK_MENU.find(({ id }) => id === booking.preorderedFood);
-    if (!item) return [];
-    return [
-      [`${item.nameEn} x${booking.guests}`, formatPrice(item.price * booking.guests)],
-      ["Pre-order total", formatPrice(item.price * booking.guests)],
-    ];
-  }
-  if (booking.preorderType !== "different") return [];
-
-  let total = 0;
-  const rows = parseGuestOrders(booking.guestOrders).flatMap(({ guest, food, drink }) =>
-    [food, drink].flatMap((item): Row[] => {
-      if (!item) return [];
-      total += item.price;
-      return [[`Guest ${guest}: ${item.nameEn}`, formatPrice(item.price)]];
+export function preorderRows(booking: EmailBooking, lang: Lang = "en"): Row[] {
+  const t = LABELS[lang];
+  const lines = preorderLines(booking);
+  if (lines.length === 0) return [];
+  return [
+    ...lines.map(({ guest, amount, nameEn, nameFr, price }): Row => {
+      const dish = lang === "fr" ? nameFr : nameEn;
+      return [guest === null ? `${dish} x${amount}` : t.guest(guest, dish), dishPrice(price * amount, lang)];
     }),
-  );
-  return rows.length ? [...rows, ["Pre-order total", formatPrice(total)]] : [];
+    [t.total, dishPrice(lines.reduce((sum, { price, amount }) => sum + price * amount, 0), lang)],
+  ];
 }
 
 function table(rows: Row[]): string {
@@ -87,6 +93,7 @@ function build({
   preorder = [],
   link,
   footer,
+  lang = "en",
 }: {
   subject: string;
   heading: string;
@@ -95,16 +102,18 @@ function build({
   preorder?: Row[];
   link?: { label: string; url: string };
   footer?: string;
+  lang?: Lang;
 }): EmailContent {
-  const toText = (items: Row[]) => items.map(([label, value]) => `${label}: ${value}`).join("\n");
+  const t = LABELS[lang];
+  const toText = (items: Row[]) => items.map(([label, value]) => `${label}${t.colon}${value}`).join("\n");
 
   return {
     subject,
     text: [
       ...paragraphs,
       toText(rows),
-      preorder.length ? `Pre-order\n${toText(preorder)}` : "",
-      link ? `${link.label}: ${link.url}` : "",
+      preorder.length ? `${t.preorder}\n${toText(preorder)}` : "",
+      link ? `${link.label}${t.colon}${link.url}` : "",
       footer ?? "",
     ]
       .filter(Boolean)
@@ -121,7 +130,7 @@ function build({
         )
         .join("")}
       ${rows.length ? table(rows) : ""}
-      ${preorder.length ? `<h2 style="color: #c5a837; font-size: 14px; margin: 0 0 5px;">Pre-order</h2>${table(preorder)}` : ""}
+      ${preorder.length ? `<h2 style="color: #c5a837; font-size: 14px; margin: 0 0 5px;">${t.preorder}</h2>${table(preorder)}` : ""}
       ${link ? `<p style="text-align: center; margin: 10px 0 25px;"><a href="${escapeHtml(link.url)}" style="background-color: #c5a837; color: #000; padding: 12px 24px; border-radius: 8px; font-size: 13px; font-weight: bold; text-decoration: none;">${escapeHtml(link.label)}</a></p>` : ""}
       ${footer ? `<p style="border-top: 1px solid #222; padding-top: 20px; margin: 0; font-size: 12px; color: #888; line-height: 1.6; text-align: center; white-space: pre-line;">${escapeHtml(footer)}</p>` : ""}
     </div>
@@ -129,78 +138,139 @@ function build({
   };
 }
 
-const SIGN_OFF = `To change or cancel, call ${RESTAURANT_INFO.phone} or reply to this email.\nMyWay Restaurant, ${RESTAURANT_INFO.address}`;
+const signature = (lang: Lang) => `MyWay Restaurant, ${ADDRESS[lang]}`;
 
-function bookingRows(booking: ReservationInput): Row[] {
+function bookingRows(booking: EmailBooking, lang: Lang): Row[] {
+  const t = LABELS[lang];
   const rows: Row[] = [
-    ["Name", booking.name],
-    ["Phone", booking.phone],
-    ["Date", formatBookingDate(booking.date)],
-    ["Time", booking.time],
-    ["Guests", String(booking.guests)],
+    [t.name, booking.name],
+    [t.phone, booking.phone],
+    [t.date, formatBookingDate(booking.date, lang)],
+    [t.time, formatSlot(booking.time, lang)],
+    [t.guests, String(booking.guests)],
   ];
-  if (booking.specialRequests) rows.push(["Special requests", booking.specialRequests]);
+  if (booking.specialRequests) rows.push([t.requests, booking.specialRequests]);
   return rows;
 }
 
+const CUSTOMER = defineCopy({
+  en: {
+    dear: (name: string) => `Dear ${name},`,
+    received: {
+      subject: "We've received your table request - MyWay Restaurant",
+      heading: "Request Received",
+      paragraphs: [
+        "Thank you for choosing MyWay Restaurant. We have received your table request and our team is checking it now.",
+        "Your table is not confirmed yet. We will email you again as soon as it is.",
+      ],
+    },
+    confirmed: {
+      subject: (date: string) => `Your table is confirmed for ${date} - MyWay Restaurant`,
+      heading: "Your Table Is Confirmed",
+      paragraphs: ["Good news: your table is confirmed. We hold tables for up to 15 minutes after the booked time."],
+    },
+    cancelled: {
+      subject: "Your booking has been cancelled - MyWay Restaurant",
+      heading: "Booking Cancelled",
+      text: "Your booking below has been cancelled.",
+    },
+    refused: {
+      subject: "We couldn't confirm your table - MyWay Restaurant",
+      heading: "Table Not Available",
+      text: "We are sorry, but we cannot offer you a table for the request below.",
+    },
+    callUs: `If this is unexpected, or you would like another day or time, please call ${RESTAURANT_INFO.phone} or book again on our website.`,
+    again: "Choose another time",
+  },
+  fr: {
+    dear: (name: string) => `Bonjour ${name},`,
+    received: {
+      subject: "Nous avons bien reçu votre demande de réservation - MyWay Restaurant",
+      heading: "Demande reçue",
+      paragraphs: [
+        "Merci d’avoir choisi MyWay Restaurant. Nous avons bien reçu votre demande de réservation et notre équipe la vérifie.",
+        "Votre table n’est pas encore confirmée. Nous vous écrirons dès qu’elle le sera.",
+      ],
+    },
+    confirmed: {
+      subject: (date: string) => `Votre table est confirmée pour le ${date} - MyWay Restaurant`,
+      heading: "Votre table est confirmée",
+      paragraphs: [
+        "Bonne nouvelle : votre table est confirmée. Nous la gardons jusqu’à 15 minutes après l’heure réservée.",
+      ],
+    },
+    cancelled: {
+      subject: "Votre réservation a été annulée - MyWay Restaurant",
+      heading: "Réservation annulée",
+      text: "Votre réservation ci-dessous a été annulée.",
+    },
+    refused: {
+      subject: "Nous n’avons pas pu confirmer votre table - MyWay Restaurant",
+      heading: "Table non disponible",
+      text: "Nous sommes désolés, mais nous ne pouvons pas vous proposer de table pour la demande ci-dessous.",
+    },
+    callUs: `Si vous ne vous y attendiez pas, ou si vous souhaitez un autre jour ou une autre heure, appelez le ${RESTAURANT_INFO.phone} ou réservez de nouveau sur notre site.`,
+    again: "Choisir une autre heure",
+  },
+});
+
 /** Sent as soon as the booking is saved. It must not promise a table: nobody has looked at it yet. */
-export function bookingReceivedEmail(booking: ReservationInput): EmailContent {
+export function bookingReceivedEmail(booking: EmailBooking): EmailContent {
+  const lang = booking.lang ?? "en";
+  const { dear, received } = CUSTOMER[lang];
   return build({
-    subject: "We've received your table request - MyWay Restaurant",
-    heading: "Request Received",
-    paragraphs: [
-      `Dear ${booking.name},`,
-      "Thank you for choosing MyWay Restaurant. We have received your table request and our team is checking it now.",
-      "Your table is not confirmed yet. We will email you again as soon as it is.",
-    ],
-    rows: bookingRows(booking),
-    preorder: preorderRows(booking),
-    footer: SIGN_OFF,
+    lang,
+    subject: received.subject,
+    heading: received.heading,
+    paragraphs: [dear(booking.name), ...received.paragraphs],
+    rows: bookingRows(booking, lang),
+    preorder: preorderRows(booking, lang),
+    footer: `${LABELS[lang].signOff}\n${signature(lang)}`,
   });
 }
 
 /** Sent when staff confirm the booking in the admin page. */
-export function bookingConfirmedEmail(booking: ReservationInput): EmailContent {
+export function bookingConfirmedEmail(booking: EmailBooking): EmailContent {
+  const lang = booking.lang ?? "en";
+  const { dear, confirmed } = CUSTOMER[lang];
   return build({
-    subject: `Your table is confirmed for ${formatBookingDate(booking.date)} - MyWay Restaurant`,
-    heading: "Your Table Is Confirmed",
-    paragraphs: [
-      `Dear ${booking.name},`,
-      "Good news: your table is confirmed. We hold tables for up to 15 minutes after the booked time.",
-    ],
-    rows: bookingRows(booking),
-    preorder: preorderRows(booking),
-    footer: SIGN_OFF,
+    lang,
+    subject: confirmed.subject(formatBookingDate(booking.date, lang)),
+    heading: confirmed.heading,
+    paragraphs: [dear(booking.name), ...confirmed.paragraphs],
+    rows: bookingRows(booking, lang),
+    preorder: preorderRows(booking, lang),
+    footer: `${LABELS[lang].signOff}\n${signature(lang)}`,
   });
 }
 
 /** Sent when staff cancel. The wording depends on whether the table had been promised. */
-export function bookingCancelledEmail(booking: ReservationInput, wasConfirmed: boolean): EmailContent {
+export function bookingCancelledEmail(booking: EmailBooking, wasConfirmed: boolean): EmailContent {
+  const lang = booking.lang ?? "en";
+  const t = CUSTOMER[lang];
+  const answer = wasConfirmed ? t.cancelled : t.refused;
   return build({
-    subject: wasConfirmed
-      ? "Your booking has been cancelled - MyWay Restaurant"
-      : "We couldn't confirm your table - MyWay Restaurant",
-    heading: wasConfirmed ? "Booking Cancelled" : "Table Not Available",
-    paragraphs: [
-      `Dear ${booking.name},`,
-      wasConfirmed
-        ? "Your booking below has been cancelled."
-        : "We are sorry, but we cannot offer you a table for the request below.",
-      `If this is unexpected, or you would like another day or time, please call ${RESTAURANT_INFO.phone} or book again on our website.`,
-    ],
-    rows: bookingRows(booking),
-    link: { label: "Choose another time", url: `${SITE_URL}/reservations` },
-    footer: `MyWay Restaurant, ${RESTAURANT_INFO.address}`,
+    lang,
+    subject: answer.subject,
+    heading: answer.heading,
+    paragraphs: [t.dear(booking.name), answer.text, t.callUs],
+    rows: bookingRows(booking, lang),
+    link: { label: t.again, url: `${SITE_URL}${localePath(lang, "/reservations")}` },
+    footer: signature(lang),
   });
 }
 
-/** Tells the restaurant that a booking is waiting for an answer. */
-export function bookingAlertEmail(booking: ReservationInput): EmailContent {
+/** Tells the restaurant that a booking is waiting for an answer. Always in English, like the admin page. */
+export function bookingAlertEmail(booking: EmailBooking): EmailContent {
   return build({
     subject: `New table request - ${booking.name}, ${formatBookingDate(booking.date)}`,
     heading: "New Table Request",
     paragraphs: ["This booking is waiting for you to confirm or cancel it in the admin page."],
-    rows: [["Email", booking.email], ...bookingRows(booking)],
+    rows: [
+      ["Email", booking.email],
+      ...bookingRows(booking, "en"),
+      ...(booking.lang === "fr" ? [["Language", "French"] satisfies Row] : []),
+    ],
     preorder: preorderRows(booking),
     link: { label: "Open the admin page", url: `${SITE_URL}/admin` },
     footer: "Replying to this email writes to the customer.",
