@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Analytics } from "@vercel/analytics/react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
+import { ServingDome } from "@/components/layout/ServingDome";
 import { LanguageSync } from "@/components/language/LanguageSync";
 import { WhatsappButton } from "@/components/ui/WhatsappButton";
 import { ScrollToTop } from "@/components/ui/ScrollToTop";
@@ -53,6 +54,7 @@ export default async function SiteLayout({
             <ScrollToTop />
             <LivePing />
             <LanguageSync />
+            <ServingDome />
           </div>
         </SiteSettingsProvider>
         <Analytics />
