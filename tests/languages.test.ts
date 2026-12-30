@@ -1,3 +1,4 @@
+import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
 import { describe, expect, it } from "vitest";
 import sitemap from "@/app/sitemap";
 import { CATEGORIES } from "@/lib/categories";
@@ -10,6 +11,7 @@ import { formatSlot, hoursLines } from "@/lib/hours";
 import { barePath, langOf, localePath } from "@/lib/i18n";
 import { jsonLdHtml, menuJsonLd, pageMetadata } from "@/lib/seo";
 import { contactSchema, reservationSchema } from "@/lib/validations";
+import nextConfig from "@/next.config";
 
 const dish = (change: Partial<MenuItem>): MenuItem => ({
   id: "new-dish",
@@ -23,8 +25,9 @@ const dish = (change: Partial<MenuItem>): MenuItem => ({
 });
 
 describe("addresses", () => {
-  it("keeps English addresses as they were and puts French under /fr", () => {
-    expect(localePath("en", "/menu")).toBe("/menu");
+  it("puts English under /en and French under /fr", () => {
+    expect(localePath("en", "/menu")).toBe("/en/menu");
+    expect(localePath("en", "/")).toBe("/en");
     expect(localePath("fr", "/menu")).toBe("/fr/menu");
     expect(localePath("fr", "/")).toBe("/fr");
     for (const path of ["/", "/menu"]) {
@@ -34,14 +37,30 @@ describe("addresses", () => {
       }
     }
     expect(langOf("/fries")).toBe("en");
-    expect(barePath("/en/menu")).toBe("/menu");
+  });
+
+  it("sends older addresses to the English page and leaves everything else alone", async () => {
+    const rules = await nextConfig.redirects!();
+    const goesTo = (address: string) => {
+      for (const { source, destination } of rules) {
+        const match = getPathMatch(source)(address);
+        if (match) return destination.replace(":path", match.path);
+      }
+    };
+    expect(goesTo("/")).toBe("/en");
+    expect(goesTo("/menu")).toBe("/en/menu");
+    for (const address of ["/en", "/en/menu", "/fr", "/fr/menu", "/admin", "/api/live", "/sitemap.xml", "/share.jpg"]) {
+      expect(goesTo(address), address).toBeUndefined();
+    }
+    // Vercel turns the page data for /menu into /menu.rsc before applying rewrites, which broke them once
+    expect(nextConfig.rewrites).toBeUndefined();
   });
 
   it("gives each page its own address in search engines, linked to its translation", async () => {
     const metadata = await pageMetadata("/menu")({ params: Promise.resolve({ lang: "fr" }) });
     expect(metadata.alternates).toEqual({
       canonical: `${SITE_URL}/fr/menu`,
-      languages: { en: `${SITE_URL}/menu`, fr: `${SITE_URL}/fr/menu`, "x-default": `${SITE_URL}/menu` },
+      languages: { en: `${SITE_URL}/en/menu`, fr: `${SITE_URL}/fr/menu`, "x-default": `${SITE_URL}/en/menu` },
     });
     const urls = sitemap().map(({ url }) => url);
     expect(urls).toHaveLength(18);

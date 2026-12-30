@@ -140,7 +140,7 @@ export function Dashboard() {
           </ScrollTabs>
         </nav>
         <div className="flex lg:flex-col">
-          <Link href="/" className={buttonClass("quiet", "px-3 lg:justify-start")}>
+          <Link href="/en" className={buttonClass("quiet", "px-3 lg:justify-start")}>
             View website
           </Link>
           <button type="button" onClick={logOut} className={buttonClass("quiet", "px-3 lg:justify-start")}>
