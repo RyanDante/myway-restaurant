@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { RESERVATION_SLOTS, STAFF_SLOTS } from "./constants";
 import { dateError, slotHasPassed } from "./hours";
+import { LANGS } from "./i18n";
 import { PAGE_NAMES, type PagePath } from "./visitors";
 
 export const reservationSchema = z
@@ -19,6 +20,7 @@ export const reservationSchema = z
     preorderedFood: z.string().max(100).optional(),
     preorderType: z.string().max(20).optional(), // 'none' | 'same' | 'different'
     guestOrders: z.string().max(10000).optional(), // JSON stringified array of guest items
+    lang: z.enum(LANGS).optional(),
   })
   // Runs in the browser and again on the server, so closed days cannot be booked by skipping the form.
   .superRefine(({ date, time }, ctx) => {

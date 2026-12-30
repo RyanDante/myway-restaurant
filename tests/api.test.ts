@@ -104,6 +104,34 @@ describe("making a booking", () => {
     expect(db.rows("reservations").size).toBe(0);
   });
 
+  it("takes pre-orders from the menu staff edit, and keeps the names and prices", async () => {
+    const fish = { nameEn: "New Fish", nameFr: "Nouveau poisson", price: 4500, category: "seafood" };
+    await db.collection("menu").doc("new-fish").set(fish);
+    const preorder = { preorderType: "same", preorderedFood: "new-fish", lang: "fr" };
+    expect((await bookings.POST(request({ ...valid, ...preorder }))).status).toBe(201);
+    await Promise.all(pending);
+
+    const saved = { guest: null, amount: 2, nameEn: "New Fish", nameFr: "Nouveau poisson", price: 4500 };
+    expect([...db.rows("reservations").values()]).toMatchObject([{ lang: "fr", preorder: [saved] }]);
+    const toCustomer = sendMail.mock.calls.find(([mail]) => mail.to.address === "ada@example.com")?.[0];
+    expect(toCustomer.subject).toMatch(/bien reçu votre demande/);
+    expect(toCustomer.text).toContain("Nouveau poisson x2");
+  });
+
+  it("refuses a dish that is sold out or gone, and sends the current menu", async () => {
+    await db.collection("menu").doc("fish").set({ nameEn: "Fish", nameFr: "", price: 1, category: "seafood", soldOut: true });
+    const guestOrders = JSON.stringify({ 1: { foodId: "fish", drinkId: "" } });
+    for (const choice of [
+      { preorderType: "different", guestOrders },
+      { preorderType: "same", preorderedFood: "gone" },
+    ]) {
+      const res = await bookings.POST(request({ ...valid, ...choice }));
+      expect(res.status).toBe(409);
+      expect(await res.json()).toMatchObject({ error: expect.stringContaining("no longer available"), menu: [{ id: "fish", soldOut: true }] });
+    }
+    expect(db.rows("reservations").size).toBe(0);
+  });
+
   it("refuses bookings while the settings say closed", async () => {
     await db.collection("settings").doc("site").set({ bookingsOpen: false });
     expect((await bookings.POST(request(valid))).status).toBe(409);

@@ -2,6 +2,7 @@ import "server-only";
 import { FALLBACK_MENU, type MenuItem } from "./constants";
 import { prepareDish } from "./dishes";
 import { db } from "./firebase";
+import type { BookableDish } from "@/types";
 
 /** The saved menu, or the built-in one when there is no database or it cannot be read. */
 export async function readMenu(): Promise<{ source: string; data: MenuItem[] }> {
@@ -24,3 +25,14 @@ export async function readMenu(): Promise<{ source: string; data: MenuItem[] }> 
 
 /** The menu as visitors and search engines see it. */
 export const getPublicMenu = async (): Promise<MenuItem[]> => (await readMenu()).data.map(prepareDish);
+
+/** The same menu for the booking form, with only what it shows, to keep the page light. */
+export const getBookableMenu = async (): Promise<BookableDish[]> =>
+  (await getPublicMenu()).map(({ id, nameEn, nameFr, price, category, soldOut }) => ({
+    id,
+    nameEn,
+    nameFr,
+    price,
+    category,
+    soldOut: soldOut ?? false,
+  }));

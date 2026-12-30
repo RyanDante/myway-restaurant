@@ -8,7 +8,7 @@ import { dietaryLabel } from "@/lib/categories";
 import { dishPrice } from "@/lib/utils";
 import { useSiteSettings } from "@/components/SiteSettingsProvider";
 import { getCloudinaryImageUrl } from "@/lib/cloudinary";
-import { OptimizedImage } from "@/components/ui/OptimizedImage";
+import { DishPhoto } from "@/components/menu/DishPhoto";
 import { GoldDivider } from "@/components/ui/GoldDivider";
 import { SectionLabel } from "@/components/ui/SectionLabel";
 import { ChefSpecials } from "@/components/menu/ChefSpecials";
@@ -49,9 +49,9 @@ export function MenuList({
   // Generate WhatsApp order message link
   const getWhatsAppLink = (item: MenuItem) => {
     const itemName = currentLang === "en" ? item.nameEn : item.nameFr;
-    const imageUrl = getCloudinaryImageUrl(item.image || "logo");
+    const imageUrl = item.image && !item.noPhoto ? `\n\n${getCloudinaryImageUrl(item.image)}` : "";
     const msg = encodeURIComponent(
-      `${currentLang === "en" ? "Hello MyWay, I would like to order:" : "Bonjour MyWay, je voudrais commander :"}\n\n*${itemName}*\n${currentLang === "en" ? "Price" : "Prix"}: *${dishPrice(item.price, currentLang)}*\n\n${imageUrl}`,
+      `${currentLang === "en" ? "Hello MyWay, I would like to order:" : "Bonjour MyWay, je voudrais commander :"}\n\n*${itemName}*\n${currentLang === "en" ? "Price" : "Prix"}: *${dishPrice(item.price, currentLang)}*${imageUrl}`,
     );
     return `https://wa.me/${whatsappNumber}?text=${msg}`;
   };
@@ -98,8 +98,8 @@ export function MenuList({
                     className="group bg-neutral-900/40 border border-neutral-900 hover:border-gold-500/30 rounded-xl overflow-hidden flex flex-col justify-between transition-all duration-500 hover:-translate-y-1.5 cursor-pointer relative"
                   >
                     {item.soldOut && <div className="absolute left-3 top-3 z-20">{soldOutBadge}</div>}
-                    <OptimizedImage
-                      src={getCloudinaryImageUrl(item.image || "logo")}
+                    <DishPhoto
+                      dish={item}
                       alt={currentLang === "en" ? item.nameEn : item.nameFr}
                       width={400}
                       height={250}
@@ -148,8 +148,8 @@ export function MenuList({
                     onClick={() => setSelectedItem(item)}
                     className="bg-neutral-900/20 border border-neutral-900/60 hover:border-gold-500/20 p-4 rounded-xl flex gap-6 items-center hover:bg-neutral-900/40 transition-all duration-300 cursor-pointer group"
                   >
-                    <OptimizedImage
-                      src={getCloudinaryImageUrl(item.image || "logo")}
+                    <DishPhoto
+                      dish={item}
                       alt={currentLang === "en" ? item.nameEn : item.nameFr}
                       width={150}
                       height={100}
@@ -225,8 +225,8 @@ export function MenuList({
 
               {/* Large Image container */}
               <div className="w-full md:w-1/2 aspect-4/3 md:aspect-auto relative bg-neutral-900">
-                <OptimizedImage
-                  src={getCloudinaryImageUrl(selectedItem.image || "logo")}
+                <DishPhoto
+                  dish={selectedItem}
                   alt={
                     currentLang === "en"
                       ? selectedItem.nameEn

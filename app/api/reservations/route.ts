@@ -4,6 +4,8 @@ import { db } from "@/lib/firebase";
 import { reservationSchema } from "@/lib/validations";
 import { sendBookingReceived } from "@/lib/email";
 import { allowIp, checkBookingLimits } from "@/lib/rate-limit";
+import { getBookableMenu } from "@/lib/menu";
+import { chosenDishes, preorderLines } from "@/lib/preorder";
 import { saveBooking } from "@/lib/save-booking";
 import { getSettings } from "@/lib/settings";
 import type { Reservation } from "@/types";
@@ -100,6 +102,15 @@ export async function POST(request: Request) {
     }
     if (!limits.allowed) return tooManyBookings();
 
+    const chosen = chosenDishes(reservationData);
+    const menu = chosen.length ? await getBookableMenu() : [];
+    if (chosen.some(({ id }) => !menu.some((dish) => dish.id === id && !dish.soldOut))) {
+      return NextResponse.json(
+        { error: "A dish you chose is no longer available. Please check your pre-order.", menu },
+        { status: 409 },
+      );
+    }
+
     const saved = await saveBooking(db, {
       name: reservationData.name,
       email: reservationData.email,
@@ -111,12 +122,14 @@ export async function POST(request: Request) {
       preorderType: reservationData.preorderType || "none",
       preorderedFood: reservationData.preorderedFood || "",
       guestOrders: reservationData.guestOrders || "",
+      preorder: preorderLines(reservationData, menu),
+      lang: reservationData.lang ?? "en",
       status: "pending",
       source: "website",
     });
     if (limits.sendEmails) {
       // Runs after the response, and keeps the serverless function alive until it finishes
-      after(() => sendBookingReceived(reservationData, settings));
+      after(() => sendBookingReceived(saved, settings));
     } else {
       console.error("Daily booking email cap reached. Booking saved without emails:", saved.id);
     }

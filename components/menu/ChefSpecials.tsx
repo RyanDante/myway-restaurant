@@ -1,6 +1,5 @@
 import { MENU_COPY } from "./copy";
-import { OptimizedImage } from "@/components/ui/OptimizedImage";
-import { getCloudinaryImageUrl } from "@/lib/cloudinary";
+import { DishPhoto } from "./DishPhoto";
 import type { MenuItem } from "@/lib/constants";
 import { dishPrice } from "@/lib/utils";
 
@@ -30,8 +29,8 @@ export function ChefSpecials({
                 onClick={() => onSelect(item)}
                 className="group block w-full cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold-400"
               >
-                <OptimizedImage
-                  src={getCloudinaryImageUrl(item.image || "logo")}
+                <DishPhoto
+                  dish={item}
                   alt=""
                   width={400}
                   height={300}
