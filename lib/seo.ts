@@ -7,7 +7,7 @@ import { isLang, localePath, type Lang } from "./i18n";
 import { PAGE_TEXT, pageTitle } from "./pages";
 import type { PagePath } from "./visitors";
 
-const absolute = (lang: Lang, path: string) => SITE_URL + localePath(lang, path).replace(/^\/$/, "");
+const absolute = (lang: Lang, path: string) => SITE_URL + localePath(lang, path);
 const RESTAURANT_ID = `${SITE_URL}/#restaurant`;
 
 /** The same page in each language, so search engines show people the one they read. */

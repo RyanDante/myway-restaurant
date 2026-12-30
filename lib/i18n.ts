@@ -3,13 +3,12 @@ export type Lang = (typeof LANGS)[number];
 
 export const isLang = (value: string): value is Lang => LANGS.includes(value as Lang);
 
-/** English has no prefix, so the addresses people already know keep working. French lives under /fr. */
-export const localePath = (lang: Lang, path: string) =>
-  lang === "en" ? path : path === "/" ? "/fr" : `/fr${path}`;
+/** English lives under /en and French under /fr. Addresses without a language redirect to English, in next.config.ts. */
+export const localePath = (lang: Lang, path: string) => (path === "/" ? `/${lang}` : `/${lang}${path}`);
 
 export const langOf = (pathname: string): Lang => (/^\/fr(\/|$)/.test(pathname) ? "fr" : "en");
 
-/** The path without its language. The server also sees English pages as /en/..., because of the rewrite. */
+/** The path without its language. */
 export const barePath = (pathname: string) => pathname.replace(/^\/(en|fr)(?=\/|$)/, "") || "/";
 
 /** Text in both languages. TypeScript complains when the French is missing something. */
