@@ -178,7 +178,7 @@ export function ModernHero() {
 
       {/* Floating social proof divs */}
       <div className="absolute top-[12%] left-[3%] md:left-[10%] lg:left-[15%] z-25 float-card-1 pointer-events-none md:pointer-events-auto">
-        <div className="float-card-inner-1 px-5 py-3.5 rounded-2xl bg-black/40 border border-gold-500/20 backdrop-blur-md shadow-[0_20px_50px_rgba(0,0,0,0.5)] flex items-center gap-3.5 transition-all duration-300 hover:border-gold-500/40 hover:bg-black/60">
+        <div className="float-card-inner-1 px-5 py-3.5 rounded-2xl bg-black/70 border border-gold-500/20 shadow-[0_20px_50px_rgba(0,0,0,0.5)] flex items-center gap-3.5 transition-all duration-300 hover:border-gold-500/40 hover:bg-black/80">
           <div className="flex items-center justify-center w-10 h-10 rounded-full bg-gold-500/10 text-gold-500 shadow-[0_0_15px_rgba(197,168,55,0.2)]">
              <FaClock size={24} />
           </div>
@@ -198,7 +198,7 @@ export function ModernHero() {
           href={RESTAURANT_INFO.socials.tripadvisor}
           target="_blank"
           rel="noopener noreferrer"
-          className="float-card-inner-2 px-5 py-3.5 rounded-2xl bg-black/40 border border-gold-500/20 backdrop-blur-md shadow-[0_20px_50px_rgba(0,0,0,0.5)] flex items-center gap-3.5 transition-all duration-300 hover:border-gold-500/40 hover:bg-black/60">
+          className="float-card-inner-2 px-5 py-3.5 rounded-2xl bg-black/70 border border-gold-500/20 shadow-[0_20px_50px_rgba(0,0,0,0.5)] flex items-center gap-3.5 transition-all duration-300 hover:border-gold-500/40 hover:bg-black/80">
           <div className="flex items-center justify-center w-10 h-10 rounded-full bg-emerald-500/10 text-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.2)]">
               <FaTripadvisor size={28} />
           </div>

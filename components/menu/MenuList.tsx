@@ -84,19 +84,15 @@ export function MenuList({
               />
             </div>
 
-            {/* Grid layout */}
+            {/* Plain cards: animating every dish at once used up phones' memory and crashed the page */}
             {viewMode === "grid" ? (
-              <motion.div
-                layout
+              // The keys stop one view turning into the other, which would animate every card
+              <div
+                key="grid"
                 className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8"
               >
                 {itemsInCategory.map((item) => (
-                  <motion.div
-                    layout
-                    initial={{ opacity: 0, scale: 0.95 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.95 }}
-                    transition={{ ease: "easeOut", duration: 0.3 }}
+                  <div
                     key={item.id}
                     onClick={() => setSelectedItem(item)}
                     className="group bg-neutral-900/40 border border-neutral-900 hover:border-gold-500/30 rounded-xl overflow-hidden flex flex-col justify-between transition-all duration-500 hover:-translate-y-1.5 cursor-pointer relative"
@@ -107,7 +103,7 @@ export function MenuList({
                       alt={currentLang === "en" ? item.nameEn : item.nameFr}
                       width={400}
                       height={250}
-                      containerClassName={`w-full aspect-[4/3] ${item.soldOut ? "opacity-40" : ""}`}
+                      containerClassName={`w-full aspect-[4/3] [content-visibility:auto] ${item.soldOut ? "opacity-40" : ""}`}
                       className="object-cover transition-transform duration-700 group-hover:scale-105"
                     />
                     <div className="p-6 flex-1 flex flex-col justify-between">
@@ -140,19 +136,14 @@ export function MenuList({
                         </div>
                       )}
                     </div>
-                  </motion.div>
+                  </div>
                 ))}
-              </motion.div>
+              </div>
             ) : (
               /* List layout */
-              <motion.div layout className="max-w-4xl mx-auto space-y-6">
+              <div key="list" className="max-w-4xl mx-auto space-y-6">
                 {itemsInCategory.map((item) => (
-                  <motion.div
-                    layout
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 10 }}
-                    transition={{ ease: "easeOut", duration: 0.3 }}
+                  <div
                     key={item.id}
                     onClick={() => setSelectedItem(item)}
                     className="bg-neutral-900/20 border border-neutral-900/60 hover:border-gold-500/20 p-4 rounded-xl flex gap-6 items-center hover:bg-neutral-900/40 transition-all duration-300 cursor-pointer group"
@@ -162,7 +153,7 @@ export function MenuList({
                       alt={currentLang === "en" ? item.nameEn : item.nameFr}
                       width={150}
                       height={100}
-                      containerClassName="w-24 h-24 sm:w-28 sm:h-28 rounded-lg overflow-hidden shrink-0 border border-neutral-850"
+                      containerClassName="[content-visibility:auto] w-24 h-24 sm:w-28 sm:h-28 rounded-lg overflow-hidden shrink-0 border border-neutral-850"
                       className="object-cover"
                     />
                     <div className="flex-1 min-w-0">
@@ -194,9 +185,9 @@ export function MenuList({
                         </div>
                       )}
                     </div>
-                  </motion.div>
+                  </div>
                 ))}
-              </motion.div>
+              </div>
             )}
           </div>
         );

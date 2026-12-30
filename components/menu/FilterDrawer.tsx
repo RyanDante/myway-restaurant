@@ -70,7 +70,7 @@ export function FilterDrawer({
       {/* Dim background overlay */}
       <div
         onClick={() => setFilterOpen(false)}
-        className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+        className={`absolute inset-0 bg-black/70 ${filterOpen ? "backdrop-blur-sm" : ""}`}
       />
 
       {/* Panel Drawer container */}
