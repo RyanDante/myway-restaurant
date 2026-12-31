@@ -41,6 +41,8 @@ export function CategoryBar() {
     let restUntil = 0;
     let isHovered = false;
     let frame = 0;
+    /** Measuring makes the browser lay the page out again, so only when the size can have changed. */
+    let loopWidth = 0;
 
     const drift = (time: number) => {
       const elapsed = Math.min(time - previousTime, 100);
@@ -50,8 +52,8 @@ export function CategoryBar() {
         position = element.scrollLeft;
         restUntil = time + REST_AFTER_SWIPE_MS;
       }
-      if (!isHovered && time > restUntil) {
-        position = (position + (PIXELS_PER_SECOND * elapsed) / 1000) % (element.scrollWidth / COPIES);
+      if (!isHovered && time > restUntil && loopWidth > 0) {
+        position = (position + (PIXELS_PER_SECOND * elapsed) / 1000) % loopWidth;
         element.scrollLeft = position;
       }
       frame = requestAnimationFrame(drift);
@@ -66,13 +68,28 @@ export function CategoryBar() {
       restUntil = performance.now() + REST_AFTER_SWIPE_MS;
     };
 
-    frame = requestAnimationFrame(drift);
+    // Still while nobody can see it
+    const onScreen = new IntersectionObserver(([{ isIntersecting }]) => {
+      cancelAnimationFrame(frame);
+      if (!isIntersecting) return;
+      previousTime = performance.now();
+      frame = requestAnimationFrame(drift);
+    });
+    const resized = new ResizeObserver(() => {
+      loopWidth = element.scrollWidth / COPIES;
+    });
+
+    onScreen.observe(element);
+    // The first copy grows and shrinks with the words, which differ by language
+    resized.observe(element.firstElementChild!);
     element.addEventListener("pointerenter", enter);
     element.addEventListener("pointerleave", leave);
     element.addEventListener("touchstart", rest, { passive: true });
     element.addEventListener("touchmove", rest, { passive: true });
     return () => {
       cancelAnimationFrame(frame);
+      onScreen.disconnect();
+      resized.disconnect();
       element.removeEventListener("pointerenter", enter);
       element.removeEventListener("pointerleave", leave);
       element.removeEventListener("touchstart", rest);

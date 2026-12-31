@@ -23,7 +23,7 @@ export function LegalPage({ copy, email }: { copy: Record<Lang, LegalText>; emai
   return (
     <div className="py-24 px-6 max-w-4xl mx-auto w-full min-h-screen">
       <PageHeading label={label} title={title}>
-        <p className="text-xs text-neutral-500 uppercase tracking-widest mt-4 font-mono">{t.updated}</p>
+        <p className="text-xs text-neutral-400 uppercase tracking-widest mt-4 font-mono">{t.updated}</p>
       </PageHeading>
 
       <div className="space-y-8 text-neutral-350 text-sm leading-relaxed font-light">
