@@ -5,6 +5,7 @@ import Link from "next/link";
 import { RESERVATION_SLOTS, RESTAURANT_INFO } from "@/lib/constants";
 import { dateError, formatBookingDate, formatSlot, restaurantNow, slotHasPassed } from "@/lib/hours";
 import { dishPrice, formatPrice } from "@/lib/utils";
+import { FormFields } from "@/components/forms/FormFields";
 import { useSiteSettings } from "@/components/SiteSettingsProvider";
 import { SuccessDialog } from "@/components/ui/SuccessDialog";
 import { useCopy, useLang, useLocalePath } from "@/components/use-lang";
@@ -362,8 +363,7 @@ export function ReservationForm({ menu }: { menu: BookableDish[] }) {
       )}
 
       <form onSubmit={handleSubmit}>
-        {/* Locked until the code has loaded. Before that, what guests type would be lost, or sent in the page address. */}
-        <fieldset disabled={!today} className="min-w-0 space-y-6">
+        <FormFields className="space-y-6">
           {/* Bot trap: hidden from people and screen readers, must stay empty */}
           <div className="hidden" aria-hidden="true">
             <input type="text" name="contactUrl" tabIndex={-1} autoComplete="off" />
@@ -802,7 +802,7 @@ export function ReservationForm({ menu }: { menu: BookableDish[] }) {
           >
             {isSubmitting ? t.sending : t.submit}
           </button>
-        </fieldset>
+        </FormFields>
       </form>
 
       <SuccessDialog
