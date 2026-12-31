@@ -54,8 +54,9 @@ export function Navbar() {
           <OptimizedImage
             src={getCloudinaryImageUrl("logo")}
             alt="MyWay Restaurant"
-            width={64}
-            height={64}
+            // Shown at 64, asked for larger so it stays sharp on phones with very fine screens
+            width={96}
+            height={96}
             containerClassName="w-16 h-16"
             className="object-contain"
             priority

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { FormFields } from "@/components/forms/FormFields";
 import { SuccessDialog } from "@/components/ui/SuccessDialog";
 import { useCopy, useLang } from "@/components/use-lang";
 import { errorText } from "@/lib/french-errors";
@@ -96,81 +97,83 @@ export function ContactForm() {
 
   return (
     <>
-      <form onSubmit={handleSubmit} className="space-y-4">
-        {/* Bot trap: hidden from people and screen readers, must stay empty */}
-        <div className="hidden" aria-hidden="true">
-          <input type="text" name="contactUrl" tabIndex={-1} autoComplete="off" />
-        </div>
+      <form onSubmit={handleSubmit}>
+        <FormFields className="space-y-4">
+          {/* Bot trap: hidden from people and screen readers, must stay empty */}
+          <div className="hidden" aria-hidden="true">
+            <input type="text" name="contactUrl" tabIndex={-1} autoComplete="off" />
+          </div>
 
-        <div>
-          <label htmlFor="contact-name" className={LABEL}>
-            {t.name}
-          </label>
-          <input
-            type="text"
-            id="contact-name"
-            name="name"
-            autoComplete="name"
-            value={formData.name}
-            onChange={handleChange}
-            className={FIELD}
-            placeholder={t.namePlaceholder}
-            required
-          />
-          {errors.name && <p className="text-xs text-rose-400 mt-1">{errorText(errors.name, lang)}</p>}
-        </div>
+          <div>
+            <label htmlFor="contact-name" className={LABEL}>
+              {t.name}
+            </label>
+            <input
+              type="text"
+              id="contact-name"
+              name="name"
+              autoComplete="name"
+              value={formData.name}
+              onChange={handleChange}
+              className={FIELD}
+              placeholder={t.namePlaceholder}
+              required
+            />
+            {errors.name && <p className="text-xs text-rose-400 mt-1">{errorText(errors.name, lang)}</p>}
+          </div>
 
-        <div>
-          <label htmlFor="contact-email" className={LABEL}>
-            {t.email}
-          </label>
-          <input
-            type="email"
-            id="contact-email"
-            name="email"
-            autoComplete="email"
-            value={formData.email}
-            onChange={handleChange}
-            className={FIELD}
-            placeholder="johndoe@example.com"
-            required
-          />
-          {errors.email && <p className="text-xs text-rose-400 mt-1">{errorText(errors.email, lang)}</p>}
-        </div>
+          <div>
+            <label htmlFor="contact-email" className={LABEL}>
+              {t.email}
+            </label>
+            <input
+              type="email"
+              id="contact-email"
+              name="email"
+              autoComplete="email"
+              value={formData.email}
+              onChange={handleChange}
+              className={FIELD}
+              placeholder="johndoe@example.com"
+              required
+            />
+            {errors.email && <p className="text-xs text-rose-400 mt-1">{errorText(errors.email, lang)}</p>}
+          </div>
 
-        <div>
-          <label htmlFor="contact-message" className={LABEL}>
-            {t.message}
-          </label>
-          <textarea
-            id="contact-message"
-            name="message"
-            rows={4}
-            value={formData.message}
-            onChange={handleChange}
-            className={`${FIELD} resize-none`}
-            placeholder={t.messagePlaceholder}
-            required
-          />
-          {errors.message && <p className="text-xs text-rose-400 mt-1">{errorText(errors.message, lang)}</p>}
-        </div>
+          <div>
+            <label htmlFor="contact-message" className={LABEL}>
+              {t.message}
+            </label>
+            <textarea
+              id="contact-message"
+              name="message"
+              rows={4}
+              value={formData.message}
+              onChange={handleChange}
+              className={`${FIELD} resize-none`}
+              placeholder={t.messagePlaceholder}
+              required
+            />
+            {errors.message && <p className="text-xs text-rose-400 mt-1">{errorText(errors.message, lang)}</p>}
+          </div>
 
-        {errorMessage && (
-          <p
-            role="alert"
-            className="p-3 bg-rose-950/50 border border-rose-500/30 text-rose-300 rounded text-sm text-center"
+          {errorMessage && (
+            <p
+              role="alert"
+              className="p-3 bg-rose-950/50 border border-rose-500/30 text-rose-300 rounded text-sm text-center"
+            >
+              {errorText(errorMessage, lang)}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={isSending}
+            className="w-full bg-gold-500 hover:bg-gold-600 disabled:bg-neutral-800 disabled:text-neutral-400 text-black py-3 rounded font-semibold text-xs tracking-widest uppercase transition-colors cursor-pointer"
           >
-            {errorText(errorMessage, lang)}
-          </p>
-        )}
-
-        <button
-          type="submit"
-          disabled={isSending}
-          className="w-full bg-gold-500 hover:bg-gold-600 disabled:bg-neutral-800 disabled:text-neutral-400 text-black py-3 rounded font-semibold text-xs tracking-widest uppercase transition-colors cursor-pointer"
-        >
-          {isSending ? t.sending : t.send}
-        </button>
+            {isSending ? t.sending : t.send}
+          </button>
+        </FormFields>
       </form>
 
       <SuccessDialog
