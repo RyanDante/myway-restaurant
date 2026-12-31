@@ -40,7 +40,6 @@
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-serif: var(--font-playfair);
-  --animate-float: float 4s ease-in-out infinite;
 }
 
 body {
@@ -52,12 +51,114 @@ body {
   min-height: 100vh;
 }
 
-@keyframes float {
-  0%, 100% {
-    transform: translateY(0px);
+/* The header and the home page's first screen. Plain CSS, so it moves before the code has loaded and never slows it down. */
+.nav-drop {
+  animation: nav-drop 800ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+@keyframes nav-drop {
+  from {
+    transform: translateY(-100px);
   }
-  50% {
-    transform: translateY(-20px);
+}
+.hero-line {
+  animation: hero-line 1s cubic-bezier(0.16, 1, 0.3, 1) calc(90ms * var(--line)) both;
+}
+.hero-rise {
+  animation: hero-rise 900ms cubic-bezier(0.16, 1, 0.3, 1) 550ms both;
+}
+.hero-rise-2 {
+  animation-delay: 700ms;
+}
+.hero-card {
+  animation:
+    hero-card 900ms cubic-bezier(0.34, 1.4, 0.64, 1) 650ms both,
+    float 2.5s ease-in-out infinite alternate;
+  --float: -12px;
+}
+.hero-card-2 {
+  animation-delay: 800ms, 0s;
+  animation-duration: 900ms, 3s;
+  --float: 12px;
+}
+.hero-float {
+  animation: float 3s ease-in-out infinite alternate;
+}
+/* Starts partly in view, so the headline is there from the very first moment */
+@keyframes hero-line {
+  from {
+    transform: translateY(45%);
+  }
+}
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+}
+/* Not `transform`, which the floating uses at the same time */
+@keyframes hero-card {
+  from {
+    opacity: 0;
+    scale: 0.8;
+    translate: 0 50px;
+  }
+}
+@keyframes float {
+  to {
+    transform: translateY(var(--float, 20px));
+  }
+}
+/* The two cards part as the visitor scrolls, in browsers that can tie motion to scrolling */
+@supports (animation-timeline: scroll()) {
+  .hero-drift-up,
+  .hero-drift-down {
+    animation: hero-drift linear both;
+    animation-timeline: scroll();
+    animation-range: 0 100vh;
+    --drift: -45%;
+  }
+  .hero-drift-down {
+    --drift: 45%;
+  }
+  @keyframes hero-drift {
+    to {
+      transform: translateY(var(--drift));
+    }
+  }
+}
+
+/* Sections that arrive as the visitor scrolls to them. See use-reveal.ts */
+[data-reveal] {
+  --reveal-from: translateY(50px);
+}
+[data-reveal="side"] {
+  --reveal-from: translateX(-50px);
+}
+[data-reveal="grow"] {
+  --reveal-from: translateY(30px) scale(0.85);
+}
+[data-revealed="waiting"] {
+  opacity: 0;
+}
+[data-revealed="shown"] {
+  animation: reveal 900ms cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms) backwards;
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: var(--reveal-from);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-drop,
+  .hero-line,
+  .hero-rise,
+  .hero-card,
+  .hero-float,
+  .hero-drift-up,
+  .hero-drift-down {
+    animation: none;
   }
 }
 

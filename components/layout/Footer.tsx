@@ -114,18 +114,18 @@ export function Footer() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto border-t border-neutral-900 mt-12 pt-8 flex flex-col md:flex-row justify-between items-center text-xs text-neutral-500 gap-4">
+      <div className="max-w-7xl mx-auto border-t border-neutral-900 mt-12 pt-8 flex flex-col md:flex-row justify-between items-center text-xs text-neutral-400 gap-4">
         <p>
           &copy; {new Date().getFullYear()} {RESTAURANT_INFO.name}. {t.rights}
         </p>
         <div className="flex space-x-6">
-          <Link href={href("/privacy")} className="hover:text-neutral-300">
+          <Link href={href("/privacy")} className="hover:text-white">
             {t.privacy}
           </Link>
-          <Link href={href("/terms")} className="hover:text-neutral-300">
+          <Link href={href("/terms")} className="hover:text-white">
             {t.terms}
           </Link>
-          <Link href={href("/accessibility")} className="hover:text-neutral-300">
+          <Link href={href("/accessibility")} className="hover:text-white">
             {t.accessibility}
           </Link>
         </div>

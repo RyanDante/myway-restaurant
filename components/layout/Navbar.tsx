@@ -38,11 +38,8 @@ export function Navbar() {
   ];
 
   return (
-    <motion.nav
-      initial={{ y: -100 }}
-      animate={{ y: 0 }}
-      transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-      className={`fixed top-0 w-full z-50 transition-all duration-500 ${
+    <nav
+      className={`nav-drop fixed top-0 w-full z-50 transition-all duration-500 ${
         scrolled
           ? "bg-black/80 backdrop-blur-md border-b border-gold-500/20 py-3 shadow-2xl"
           : "bg-transparent py-6"
@@ -57,8 +54,8 @@ export function Navbar() {
           <OptimizedImage
             src={getCloudinaryImageUrl("logo")}
             alt="MyWay Restaurant"
-            width={150}
-            height={150}
+            width={64}
+            height={64}
             containerClassName="w-16 h-16"
             className="object-contain"
             priority
@@ -95,7 +92,7 @@ export function Navbar() {
           className="relative z-50 text-white hover:text-gold-400 focus:outline-none transition-colors"
           aria-label={t.toggle}
         >
-          <AnimatePresence mode="wait">
+          <AnimatePresence mode="wait" initial={false}>
             {isOpen ? (
               <motion.div
                 key="close"
@@ -167,7 +164,7 @@ export function Navbar() {
           </motion.div>
         )}
       </AnimatePresence>
-    </motion.nav>
+    </nav>
   );
 }
 

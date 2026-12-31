@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { Suspense, useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { RESERVATION_SLOTS, RESTAURANT_INFO } from "@/lib/constants";
 import { dateError, formatBookingDate, formatSlot, restaurantNow, slotHasPassed } from "@/lib/hours";
@@ -116,18 +116,29 @@ function DishOptions({ dishes, lang, soldOutText }: { dishes: BookableDish[]; la
   });
 }
 
+/** Alone, because reading the address would keep the whole form out of the page until its code has loaded. */
+function PreorderFromAddress({ onDish }: { onDish: (id: string) => void }) {
+  const id = useSearchParams().get("preorder");
+  useEffect(() => {
+    if (id) onDish(id);
+  }, [id, onDish]);
+  return null;
+}
+
+const never = () => () => {};
+/** Unknown while the page is built, which can be days before a visitor opens it. */
+const useToday = () => useSyncExternalStore(never, () => restaurantNow().date, () => undefined);
+
 export function ReservationForm({ menu }: { menu: BookableDish[] }) {
   const t = useCopy(COPY);
   const lang = useLang();
   const href = useLocalePath();
   const nameOf = (item: BookableDish) => (lang === "fr" ? item.nameFr || item.nameEn : item.nameEn);
-  const searchParams = useSearchParams();
+  const today = useToday();
   const { bookingsOpen } = useSiteSettings();
   // Replaced when the server says that a dish has gone since the page loaded
   const [dishes, setDishes] = useState(menu);
   const findDish = (id: string | undefined) => dishes.find((dish) => dish.id === id);
-  // Set when the visitor came from a dish on the menu page
-  const preorderedItem = dishes.find((dish) => dish.id === searchParams.get("preorder") && !dish.soldOut);
 
   const [formData, setFormData] = useState<ReservationInput>({
     name: "",
@@ -137,8 +148,8 @@ export function ReservationForm({ menu }: { menu: BookableDish[] }) {
     date: "",
     time: RESERVATION_SLOTS[0],
     specialRequests: "",
-    preorderedFood: preorderedItem?.id ?? "",
-    preorderType: preorderedItem ? "same" : "none", // 'none' | 'same' | 'different'
+    preorderedFood: "",
+    preorderType: "none", // 'none' | 'same' | 'different'
     guestOrders: "", // Stringified JSON mapping
   });
 
@@ -156,6 +167,15 @@ export function ReservationForm({ menu }: { menu: BookableDish[] }) {
 
   const foodItems = dishes.filter((item) => !DRINK_CATEGORIES.includes(item.category));
   const drinkItems = dishes.filter((item) => DRINK_CATEGORIES.includes(item.category));
+
+  /** The visitor came from a dish on the menu page. */
+  const startWithDish = useCallback(
+    (id: string) => {
+      if (!menu.some((dish) => dish.id === id && !dish.soldOut)) return;
+      setFormData((prev) => ({ ...prev, preorderedFood: id, preorderType: "same" }));
+    },
+    [menu],
+  );
 
   /** Shows the menu as it is now, and clears choices that can no longer be ordered. */
   const replaceDishes = (current: BookableDish[]) => {
@@ -327,9 +347,12 @@ export function ReservationForm({ menu }: { menu: BookableDish[] }) {
 
   return (
     <div className="max-w-2xl mx-auto bg-neutral-900 border border-neutral-800 p-8 rounded-2xl shadow-2xl relative">
-      <h3 className="text-xl font-bold tracking-wider text-center text-gold-500 mb-8 uppercase font-serif">
+      <Suspense>
+        <PreorderFromAddress onDish={startWithDish} />
+      </Suspense>
+      <h2 className="text-xl font-bold tracking-wider text-center text-gold-500 mb-8 uppercase font-serif">
         {t.title}
-      </h3>
+      </h2>
 
       {!bookingsOpen && (
         <p className="mb-6 p-4 bg-gold-500/10 border border-gold-500/30 text-gold-300 rounded-xl text-sm text-center">
@@ -338,445 +361,448 @@ export function ReservationForm({ menu }: { menu: BookableDish[] }) {
         </p>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Bot trap: hidden from people and screen readers, must stay empty */}
-        <div className="hidden" aria-hidden="true">
-          <input type="text" name="contactUrl" tabIndex={-1} autoComplete="off" />
-        </div>
+      <form onSubmit={handleSubmit}>
+        {/* Locked until the code has loaded. Before that, what guests type would be lost, or sent in the page address. */}
+        <fieldset disabled={!today} className="min-w-0 space-y-6">
+          {/* Bot trap: hidden from people and screen readers, must stay empty */}
+          <div className="hidden" aria-hidden="true">
+            <input type="text" name="contactUrl" tabIndex={-1} autoComplete="off" />
+          </div>
 
-        {/* Name */}
-        <div>
-          <label
-            htmlFor="name"
-            className="block text-xs font-bold uppercase tracking-widest text-neutral-400 mb-1.5"
-          >
-            {t.name}
-          </label>
-          <input
-            type="text"
-            id="name"
-            name="name"
-            value={formData.name}
-            onChange={handleChange}
-            className="w-full bg-black/50 border border-neutral-800 focus:border-gold-500/50 text-white rounded-lg px-4 py-2.5 outline-none transition-colors text-sm"
-            placeholder={t.namePlaceholder}
-            required
-          />
-          {errors.name && (
-            <p className="text-xs text-rose-400 mt-1">{errorText(errors.name, lang)}</p>
-          )}
-        </div>
-
-        {/* Email & Phone */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {/* Name */}
           <div>
             <label
-              htmlFor="email"
+              htmlFor="name"
               className="block text-xs font-bold uppercase tracking-widest text-neutral-400 mb-1.5"
             >
-              {t.email}
+              {t.name}
             </label>
             <input
-              type="email"
-              id="email"
-              name="email"
-              value={formData.email}
+              type="text"
+              id="name"
+              name="name"
+              value={formData.name}
               onChange={handleChange}
               className="w-full bg-black/50 border border-neutral-800 focus:border-gold-500/50 text-white rounded-lg px-4 py-2.5 outline-none transition-colors text-sm"
-              placeholder="johndoe@example.com"
+              placeholder={t.namePlaceholder}
               required
             />
-            {errors.email && (
-              <p className="text-xs text-rose-400 mt-1">{errorText(errors.email, lang)}</p>
+            {errors.name && (
+              <p className="text-xs text-rose-400 mt-1">{errorText(errors.name, lang)}</p>
             )}
           </div>
 
-          <div>
-            <label
-              htmlFor="phone"
-              className="block text-xs font-bold uppercase tracking-widest text-neutral-400 mb-1.5"
-            >
-              {t.phone}
-            </label>
-            <div className="relative flex items-center">
-              <span className="absolute left-4 text-sm font-semibold text-neutral-400 select-none border-r border-neutral-800 pr-3 mr-2">
-                +237
-              </span>
+          {/* Email & Phone */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label
+                htmlFor="email"
+                className="block text-xs font-bold uppercase tracking-widest text-neutral-400 mb-1.5"
+              >
+                {t.email}
+              </label>
               <input
-                type="tel"
-                id="phone"
-                name="phone"
-                value={formData.phone}
+                type="email"
+                id="email"
+                name="email"
+                value={formData.email}
                 onChange={handleChange}
-                inputMode="numeric"
-                pattern="[0-9]*"
-                className="w-full bg-black/50 border border-neutral-800 focus:border-gold-500/50 text-white rounded-lg pl-18 pr-4 py-2.5 outline-none transition-colors text-sm"
-                placeholder="6 12 34 56 78"
+                className="w-full bg-black/50 border border-neutral-800 focus:border-gold-500/50 text-white rounded-lg px-4 py-2.5 outline-none transition-colors text-sm"
+                placeholder="johndoe@example.com"
                 required
               />
+              {errors.email && (
+                <p className="text-xs text-rose-400 mt-1">{errorText(errors.email, lang)}</p>
+              )}
             </div>
-            {errors.phone && (
-              <p className="text-xs text-rose-400 mt-1">{errorText(errors.phone, lang)}</p>
-            )}
-          </div>
-        </div>
 
-        {/* Guests, Date & Time */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div>
-            <label
-              htmlFor="guests"
-              className="block text-xs font-bold uppercase tracking-widest text-neutral-400 mb-1.5"
-            >
-              {t.guests}
-            </label>
-            <input
-              type="number"
-              id="guests"
-              name="guests"
-              min="1"
-              max="20"
-              value={formData.guests}
-              onChange={handleChange}
-              className="w-full bg-black/50 border border-neutral-800 focus:border-gold-500/50 text-white rounded-lg px-4 py-2.5 outline-none transition-colors text-sm"
-              required
-            />
-            {errors.guests && (
-              <p className="text-xs text-rose-400 mt-1">{errorText(errors.guests, lang)}</p>
-            )}
-          </div>
-
-          <div>
-            <label
-              htmlFor="date"
-              className="block text-xs font-bold uppercase tracking-widest text-neutral-400 mb-1.5"
-            >
-              {t.date}
-            </label>
-            <input
-              type="date"
-              id="date"
-              name="date"
-              min={restaurantNow().date}
-              value={formData.date}
-              onChange={handleChange}
-              className="w-full bg-black/50 border border-neutral-800 focus:border-gold-500/50 text-white rounded-lg px-4 py-2.5 outline-none transition-colors text-sm"
-              required
-            />
-            {errors.date && (
-              <p className="text-xs text-rose-400 mt-1">{errorText(errors.date, lang)}</p>
-            )}
-          </div>
-
-          <div>
-            <label
-              htmlFor="time"
-              className="block text-xs font-bold uppercase tracking-widest text-neutral-400 mb-1.5"
-            >
-              {t.time}
-            </label>
-            <div className="relative">
-              <select
-                id="time"
-                name="time"
-                value={formData.time}
-                onChange={handleChange}
-                className="w-full bg-black/50 border border-neutral-800 focus:border-gold-500/50 text-white rounded-lg px-4 py-2.5 outline-none transition-colors text-sm appearance-none cursor-pointer"
-                required
-              >
-                {RESERVATION_SLOTS.map((slot) => (
-                  <option
-                    key={slot}
-                    value={slot}
-                    disabled={!!formData.date && slotHasPassed(formData.date, slot)}
-                  >
-                    {formatSlot(slot, lang)}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="absolute right-3.5 top-3.5 w-4 h-4 text-neutral-600 pointer-events-none" />
-            </div>
-            {errors.time && (
-              <p className="text-xs text-rose-400 mt-1">{errorText(errors.time, lang)}</p>
-            )}
-          </div>
-        </div>
-
-        {/* Pre-order selection toggle buttons */}
-        <div className="border-t border-neutral-800/80 pt-6">
-          <label className="block text-xs font-bold uppercase tracking-widest text-neutral-400 mb-3">
-            {t.preorder}
-          </label>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {(["none", "same", "different"] as const).map((type) => (
-              <button
-                key={type}
-                type="button"
-                onClick={() => handlePreorderTypeChange(type)}
-                className={`py-3 rounded-xl border text-[10px] sm:text-xs font-bold uppercase tracking-wider transition-all duration-300 cursor-pointer ${
-                  formData.preorderType === type
-                    ? "bg-gold-500 border-gold-500 text-black shadow-lg"
-                    : "bg-black/50 border-neutral-800 text-neutral-400 hover:border-neutral-700 hover:text-white"
-                }`}
-              >
-                {t[type]}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Dynamic Fields Section */}
-        <AnimatePresence mode="wait">
-          {formData.preorderType === "same" && (
-            <motion.div
-              key="same-preorder"
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: "auto", opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.3 }}
-              className="overflow-hidden space-y-2.5"
-            >
+            <div>
               <label
-                htmlFor="preorderedFood"
-                className="block text-xs font-bold uppercase tracking-widest text-neutral-400 mb-1"
+                htmlFor="phone"
+                className="block text-xs font-bold uppercase tracking-widest text-neutral-400 mb-1.5"
               >
-                {t.selectItem}
+                {t.phone}
+              </label>
+              <div className="relative flex items-center">
+                <span className="absolute left-4 text-sm font-semibold text-neutral-400 select-none border-r border-neutral-800 pr-3 mr-2">
+                  +237
+                </span>
+                <input
+                  type="tel"
+                  id="phone"
+                  name="phone"
+                  value={formData.phone}
+                  onChange={handleChange}
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  className="w-full bg-black/50 border border-neutral-800 focus:border-gold-500/50 text-white rounded-lg pl-18 pr-4 py-2.5 outline-none transition-colors text-sm"
+                  placeholder="6 12 34 56 78"
+                  required
+                />
+              </div>
+              {errors.phone && (
+                <p className="text-xs text-rose-400 mt-1">{errorText(errors.phone, lang)}</p>
+              )}
+            </div>
+          </div>
+
+          {/* Guests, Date & Time */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label
+                htmlFor="guests"
+                className="block text-xs font-bold uppercase tracking-widest text-neutral-400 mb-1.5"
+              >
+                {t.guests}
+              </label>
+              <input
+                type="number"
+                id="guests"
+                name="guests"
+                min="1"
+                max="20"
+                value={formData.guests}
+                onChange={handleChange}
+                className="w-full bg-black/50 border border-neutral-800 focus:border-gold-500/50 text-white rounded-lg px-4 py-2.5 outline-none transition-colors text-sm"
+                required
+              />
+              {errors.guests && (
+                <p className="text-xs text-rose-400 mt-1">{errorText(errors.guests, lang)}</p>
+              )}
+            </div>
+
+            <div>
+              <label
+                htmlFor="date"
+                className="block text-xs font-bold uppercase tracking-widest text-neutral-400 mb-1.5"
+              >
+                {t.date}
+              </label>
+              <input
+                type="date"
+                id="date"
+                name="date"
+                min={today}
+                value={formData.date}
+                onChange={handleChange}
+                className="w-full bg-black/50 border border-neutral-800 focus:border-gold-500/50 text-white rounded-lg px-4 py-2.5 outline-none transition-colors text-sm"
+                required
+              />
+              {errors.date && (
+                <p className="text-xs text-rose-400 mt-1">{errorText(errors.date, lang)}</p>
+              )}
+            </div>
+
+            <div>
+              <label
+                htmlFor="time"
+                className="block text-xs font-bold uppercase tracking-widest text-neutral-400 mb-1.5"
+              >
+                {t.time}
               </label>
               <div className="relative">
                 <select
-                  id="preorderedFood"
-                  name="preorderedFood"
-                  value={formData.preorderedFood || ""}
+                  id="time"
+                  name="time"
+                  value={formData.time}
                   onChange={handleChange}
                   className="w-full bg-black/50 border border-neutral-800 focus:border-gold-500/50 text-white rounded-lg px-4 py-2.5 outline-none transition-colors text-sm appearance-none cursor-pointer"
                   required
                 >
-                  <option value="" disabled>
-                    {t.selectItem}
-                  </option>
-                  <DishOptions dishes={dishes} lang={lang} soldOutText={t.soldOut} />
+                  {RESERVATION_SLOTS.map((slot) => (
+                    <option
+                      key={slot}
+                      value={slot}
+                      disabled={!!formData.date && slotHasPassed(formData.date, slot)}
+                    >
+                      {formatSlot(slot, lang)}
+                    </option>
+                  ))}
                 </select>
                 <ChevronDown className="absolute right-3.5 top-3.5 w-4 h-4 text-neutral-600 pointer-events-none" />
               </div>
-            </motion.div>
-          )}
+              {errors.time && (
+                <p className="text-xs text-rose-400 mt-1">{errorText(errors.time, lang)}</p>
+              )}
+            </div>
+          </div>
 
-          {formData.preorderType === "different" && (
-            <motion.div
-              key="different-preorder"
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: "auto", opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.4 }}
-              className="overflow-hidden space-y-4"
-            >
-              <label className="block text-xs font-bold uppercase tracking-widest text-neutral-400 mb-1.5">
-                {t.customize}
-              </label>
+          {/* Pre-order selection toggle buttons */}
+          <div className="border-t border-neutral-800/80 pt-6">
+            <label className="block text-xs font-bold uppercase tracking-widest text-neutral-400 mb-3">
+              {t.preorder}
+            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {(["none", "same", "different"] as const).map((type) => (
+                <button
+                  key={type}
+                  type="button"
+                  onClick={() => handlePreorderTypeChange(type)}
+                  className={`py-3 rounded-xl border text-[10px] sm:text-xs font-bold uppercase tracking-wider transition-all duration-300 cursor-pointer ${
+                    formData.preorderType === type
+                      ? "bg-gold-500 border-gold-500 text-black shadow-lg"
+                      : "bg-black/50 border-neutral-800 text-neutral-400 hover:border-neutral-700 hover:text-white"
+                  }`}
+                >
+                  {t[type]}
+                </button>
+              ))}
+            </div>
+          </div>
 
-              {/* Dynamic spreadsheet-like table grid */}
-              <div className="border border-neutral-800 rounded-xl overflow-hidden bg-black/30">
-                <table className="block w-full text-left border-collapse text-xs sm:table sm:table-fixed">
-                  <thead className="sr-only sm:not-sr-only sm:table-header-group">
-                    <tr className="bg-black/80 border-b border-neutral-800 text-neutral-500 font-bold uppercase tracking-wider text-[10px]">
-                      <th className="p-4 w-1/4">{t.guest}</th>
-                      <th className="p-4 w-3/8">
-                        <Utensils className="mr-1.5 inline w-3.5 h-3.5" /> {t.food}
-                      </th>
-                      <th className="p-4 w-3/8">
-                        <GlassWater className="mr-1.5 inline w-3.5 h-3.5" /> {t.drink}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="block sm:table-row-group">
-                    {Array.from({ length: formData.guests }).map((_, idx) => {
-                      const guestIdx = idx + 1;
-                      const order = guestOrders[guestIdx] || {
-                        foodId: "",
-                        drinkId: "",
-                      };
-                      return (
-                        <tr
-                          key={guestIdx}
-                          className="grid gap-3 p-4 border-b border-neutral-800/60 hover:bg-neutral-900/10 transition-colors sm:table-row sm:p-0"
-                        >
-                          <td className="sm:p-4 font-bold text-neutral-300">
-                            {t.guest} {guestIdx}
-                          </td>
-                          <td className="sm:p-4">
-                            <div className="relative">
-                              <select
-                                aria-label={`${t.guest} ${guestIdx}: ${t.food}`}
-                                value={order.foodId}
-                                onChange={(e) =>
-                                  handleGuestOrderChange(
-                                    guestIdx,
-                                    "foodId",
-                                    e.target.value,
-                                  )
-                                }
-                                className="w-full bg-neutral-950/80 border border-neutral-850 text-neutral-200 rounded px-2.5 py-1.5 outline-none text-xs appearance-none cursor-pointer"
-                              >
-                                <option value="">{t.selectFood}</option>
-                                <DishOptions dishes={foodItems} lang={lang} soldOutText={t.soldOut} />
-                              </select>
-                              <ChevronDown className="absolute right-2 top-2.5 w-3.5 h-3.5 text-neutral-600 pointer-events-none" />
-                            </div>
-                          </td>
-                          <td className="sm:p-4">
-                            <div className="relative">
-                              <select
-                                aria-label={`${t.guest} ${guestIdx}: ${t.drink}`}
-                                value={order.drinkId}
-                                onChange={(e) =>
-                                  handleGuestOrderChange(
-                                    guestIdx,
-                                    "drinkId",
-                                    e.target.value,
-                                  )
-                                }
-                                className="w-full bg-neutral-950/80 border border-neutral-850 text-neutral-200 rounded px-2.5 py-1.5 outline-none text-xs appearance-none cursor-pointer"
-                              >
-                                <option value="">{t.selectDrink}</option>
-                                <DishOptions dishes={drinkItems} lang={lang} soldOutText={t.soldOut} />
-                              </select>
-                              <ChevronDown className="absolute right-2 top-2.5 w-3.5 h-3.5 text-neutral-600 pointer-events-none" />
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+          {/* Dynamic Fields Section */}
+          <AnimatePresence mode="wait">
+            {formData.preorderType === "same" && (
+              <motion.div
+                key="same-preorder"
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.3 }}
+                className="overflow-hidden space-y-2.5"
+              >
+                <label
+                  htmlFor="preorderedFood"
+                  className="block text-xs font-bold uppercase tracking-widest text-neutral-400 mb-1"
+                >
+                  {t.selectItem}
+                </label>
+                <div className="relative">
+                  <select
+                    id="preorderedFood"
+                    name="preorderedFood"
+                    value={formData.preorderedFood || ""}
+                    onChange={handleChange}
+                    className="w-full bg-black/50 border border-neutral-800 focus:border-gold-500/50 text-white rounded-lg px-4 py-2.5 outline-none transition-colors text-sm appearance-none cursor-pointer"
+                    required
+                  >
+                    <option value="" disabled>
+                      {t.selectItem}
+                    </option>
+                    <DishOptions dishes={dishes} lang={lang} soldOutText={t.soldOut} />
+                  </select>
+                  <ChevronDown className="absolute right-3.5 top-3.5 w-4 h-4 text-neutral-600 pointer-events-none" />
+                </div>
+              </motion.div>
+            )}
 
-        {/* Pricing Summary Sheet */}
-        <AnimatePresence>
-          {formData.preorderType !== "none" && totalCost > 0 && (
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              transition={{ duration: 0.3 }}
-              className="bg-black/50 border border-gold-500/20 rounded-2xl p-6 shadow-xl relative overflow-hidden font-serif"
-            >
-              <div className="absolute top-0 left-0 w-full h-1 bg-gold-500/20" />
+            {formData.preorderType === "different" && (
+              <motion.div
+                key="different-preorder"
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.4 }}
+                className="overflow-hidden space-y-4"
+              >
+                <label className="block text-xs font-bold uppercase tracking-widest text-neutral-400 mb-1.5">
+                  {t.customize}
+                </label>
 
-              {/* Receipt title */}
-              <div className="flex items-center justify-between text-neutral-500 uppercase tracking-widest text-[10px] border-b border-neutral-800 pb-3 mb-4 font-sans font-bold">
-                <span className="flex items-center gap-1.5">
-                  <Receipt className="w-4 h-4 text-gold-500" /> {t.receipt}
-                </span>
-                <span>MyWay Restaurant</span>
-              </div>
+                {/* Dynamic spreadsheet-like table grid */}
+                <div className="border border-neutral-800 rounded-xl overflow-hidden bg-black/30">
+                  <table className="block w-full text-left border-collapse text-xs sm:table sm:table-fixed">
+                    <thead className="sr-only sm:not-sr-only sm:table-header-group">
+                      <tr className="bg-black/80 border-b border-neutral-800 text-neutral-500 font-bold uppercase tracking-wider text-[10px]">
+                        <th className="p-4 w-1/4">{t.guest}</th>
+                        <th className="p-4 w-3/8">
+                          <Utensils className="mr-1.5 inline w-3.5 h-3.5" /> {t.food}
+                        </th>
+                        <th className="p-4 w-3/8">
+                          <GlassWater className="mr-1.5 inline w-3.5 h-3.5" /> {t.drink}
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="block sm:table-row-group">
+                      {Array.from({ length: formData.guests }).map((_, idx) => {
+                        const guestIdx = idx + 1;
+                        const order = guestOrders[guestIdx] || {
+                          foodId: "",
+                          drinkId: "",
+                        };
+                        return (
+                          <tr
+                            key={guestIdx}
+                            className="grid gap-3 p-4 border-b border-neutral-800/60 hover:bg-neutral-900/10 transition-colors sm:table-row sm:p-0"
+                          >
+                            <td className="sm:p-4 font-bold text-neutral-300">
+                              {t.guest} {guestIdx}
+                            </td>
+                            <td className="sm:p-4">
+                              <div className="relative">
+                                <select
+                                  aria-label={`${t.guest} ${guestIdx}: ${t.food}`}
+                                  value={order.foodId}
+                                  onChange={(e) =>
+                                    handleGuestOrderChange(
+                                      guestIdx,
+                                      "foodId",
+                                      e.target.value,
+                                    )
+                                  }
+                                  className="w-full bg-neutral-950/80 border border-neutral-850 text-neutral-200 rounded px-2.5 py-1.5 outline-none text-xs appearance-none cursor-pointer"
+                                >
+                                  <option value="">{t.selectFood}</option>
+                                  <DishOptions dishes={foodItems} lang={lang} soldOutText={t.soldOut} />
+                                </select>
+                                <ChevronDown className="absolute right-2 top-2.5 w-3.5 h-3.5 text-neutral-600 pointer-events-none" />
+                              </div>
+                            </td>
+                            <td className="sm:p-4">
+                              <div className="relative">
+                                <select
+                                  aria-label={`${t.guest} ${guestIdx}: ${t.drink}`}
+                                  value={order.drinkId}
+                                  onChange={(e) =>
+                                    handleGuestOrderChange(
+                                      guestIdx,
+                                      "drinkId",
+                                      e.target.value,
+                                    )
+                                  }
+                                  className="w-full bg-neutral-950/80 border border-neutral-850 text-neutral-200 rounded px-2.5 py-1.5 outline-none text-xs appearance-none cursor-pointer"
+                                >
+                                  <option value="">{t.selectDrink}</option>
+                                  <DishOptions dishes={drinkItems} lang={lang} soldOutText={t.soldOut} />
+                                </select>
+                                <ChevronDown className="absolute right-2 top-2.5 w-3.5 h-3.5 text-neutral-600 pointer-events-none" />
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
-              {/* Items list */}
-              <div className="space-y-2.5 text-sm font-sans">
-                {formData.preorderType === "same"
-                  ? (() => {
-                      const match = findDish(formData.preorderedFood);
-                      return match ? (
-                        <div className="flex justify-between items-baseline gap-4">
-                          <span className="text-neutral-350">
-                            {nameOf(match)} (x{formData.guests})
-                          </span>
-                          <div className="border-b border-dotted border-neutral-850 grow h-px" />
-                          <span className="text-white font-mono">
-                            {formatPrice(match.price * formData.guests, lang)}
-                          </span>
-                        </div>
-                      ) : null;
-                    })()
-                  : Object.entries(activeGuestOrders).map(([guestKey, order]) => {
-                      const food = findDish(order.foodId);
-                      const drink = findDish(order.drinkId);
-                      if (!food && !drink) return null;
+          {/* Pricing Summary Sheet */}
+          <AnimatePresence>
+            {formData.preorderType !== "none" && totalCost > 0 && (
+              <motion.div
+                initial={{ scale: 0.95, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.95, opacity: 0 }}
+                transition={{ duration: 0.3 }}
+                className="bg-black/50 border border-gold-500/20 rounded-2xl p-6 shadow-xl relative overflow-hidden font-serif"
+              >
+                <div className="absolute top-0 left-0 w-full h-1 bg-gold-500/20" />
 
-                      return (
-                        <div key={guestKey} className="space-y-1">
-                          <div className="text-[10px] text-gold-500 font-bold uppercase tracking-wider">
-                            {t.guest} {guestKey}
+                {/* Receipt title */}
+                <div className="flex items-center justify-between text-neutral-500 uppercase tracking-widest text-[10px] border-b border-neutral-800 pb-3 mb-4 font-sans font-bold">
+                  <span className="flex items-center gap-1.5">
+                    <Receipt className="w-4 h-4 text-gold-500" /> {t.receipt}
+                  </span>
+                  <span>MyWay Restaurant</span>
+                </div>
+
+                {/* Items list */}
+                <div className="space-y-2.5 text-sm font-sans">
+                  {formData.preorderType === "same"
+                    ? (() => {
+                        const match = findDish(formData.preorderedFood);
+                        return match ? (
+                          <div className="flex justify-between items-baseline gap-4">
+                            <span className="text-neutral-350">
+                              {nameOf(match)} (x{formData.guests})
+                            </span>
+                            <div className="border-b border-dotted border-neutral-850 grow h-px" />
+                            <span className="text-white font-mono">
+                              {formatPrice(match.price * formData.guests, lang)}
+                            </span>
                           </div>
-                          {food && (
-                            <div className="flex justify-between items-baseline gap-4 pl-3">
-                              <span className="text-neutral-300 text-xs">
-                                {nameOf(food)}
-                              </span>
-                              <div className="border-b border-dotted border-neutral-850 grow h-px" />
-                              <span className="text-neutral-400 font-mono text-xs">
-                                {formatPrice(food.price, lang)}
-                              </span>
-                            </div>
-                          )}
-                          {drink && (
-                            <div className="flex justify-between items-baseline gap-4 pl-3">
-                              <span className="text-neutral-300 text-xs">
-                                {nameOf(drink)}
-                              </span>
-                              <div className="border-b border-dotted border-neutral-850 grow h-px" />
-                              <span className="text-neutral-400 font-mono text-xs">
-                                {formatPrice(drink.price, lang)}
-                              </span>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-              </div>
+                        ) : null;
+                      })()
+                    : Object.entries(activeGuestOrders).map(([guestKey, order]) => {
+                        const food = findDish(order.foodId);
+                        const drink = findDish(order.drinkId);
+                        if (!food && !drink) return null;
 
-              {/* Grand Total */}
-              <div className="border-t border-double border-gold-500/30 mt-6 pt-4 flex justify-between items-center">
-                <span className="font-serif italic text-neutral-300 text-base">
-                  {t.total}
-                </span>
-                <span className="text-gold-500 text-xl font-bold font-mono tracking-wide">
-                  {formatPrice(totalCost, lang)}
-                </span>
-              </div>
-            </motion.div>
+                        return (
+                          <div key={guestKey} className="space-y-1">
+                            <div className="text-[10px] text-gold-500 font-bold uppercase tracking-wider">
+                              {t.guest} {guestKey}
+                            </div>
+                            {food && (
+                              <div className="flex justify-between items-baseline gap-4 pl-3">
+                                <span className="text-neutral-300 text-xs">
+                                  {nameOf(food)}
+                                </span>
+                                <div className="border-b border-dotted border-neutral-850 grow h-px" />
+                                <span className="text-neutral-400 font-mono text-xs">
+                                  {formatPrice(food.price, lang)}
+                                </span>
+                              </div>
+                            )}
+                            {drink && (
+                              <div className="flex justify-between items-baseline gap-4 pl-3">
+                                <span className="text-neutral-300 text-xs">
+                                  {nameOf(drink)}
+                                </span>
+                                <div className="border-b border-dotted border-neutral-850 grow h-px" />
+                                <span className="text-neutral-400 font-mono text-xs">
+                                  {formatPrice(drink.price, lang)}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                </div>
+
+                {/* Grand Total */}
+                <div className="border-t border-double border-gold-500/30 mt-6 pt-4 flex justify-between items-center">
+                  <span className="font-serif italic text-neutral-300 text-base">
+                    {t.total}
+                  </span>
+                  <span className="text-gold-500 text-xl font-bold font-mono tracking-wide">
+                    {formatPrice(totalCost, lang)}
+                  </span>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Special Requests */}
+          <div>
+            <label
+              htmlFor="specialRequests"
+              className="block text-xs font-bold uppercase tracking-widest text-neutral-400 mb-1.5"
+            >
+              {t.requests}
+            </label>
+            <textarea
+              id="specialRequests"
+              name="specialRequests"
+              rows={3}
+              value={formData.specialRequests}
+              onChange={handleChange}
+              className="w-full bg-black/50 border border-neutral-800 focus:border-gold-500/50 text-white rounded-lg px-4 py-2.5 outline-none transition-colors text-sm resize-none"
+              placeholder={t.requestsPlaceholder}
+            />
+          </div>
+
+          {/* Shown beside the button, where the visitor is looking */}
+          {errorMessage && (
+            <p
+              role="alert"
+              className="p-4 bg-rose-950/50 border border-rose-500/30 text-rose-300 rounded-xl text-sm text-center"
+            >
+              {errorText(errorMessage, lang)}
+            </p>
           )}
-        </AnimatePresence>
 
-        {/* Special Requests */}
-        <div>
-          <label
-            htmlFor="specialRequests"
-            className="block text-xs font-bold uppercase tracking-widest text-neutral-400 mb-1.5"
+          {/* Submit */}
+          <button
+            type="submit"
+            disabled={isSubmitting || !bookingsOpen}
+            className="w-full bg-gold-500 hover:bg-gold-600 disabled:bg-neutral-800 disabled:text-neutral-400 disabled:cursor-not-allowed text-black py-3.5 rounded-xl font-bold text-xs tracking-widest uppercase transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] cursor-pointer shadow-lg"
           >
-            {t.requests}
-          </label>
-          <textarea
-            id="specialRequests"
-            name="specialRequests"
-            rows={3}
-            value={formData.specialRequests}
-            onChange={handleChange}
-            className="w-full bg-black/50 border border-neutral-800 focus:border-gold-500/50 text-white rounded-lg px-4 py-2.5 outline-none transition-colors text-sm resize-none"
-            placeholder={t.requestsPlaceholder}
-          />
-        </div>
-
-        {/* Shown beside the button, where the visitor is looking */}
-        {errorMessage && (
-          <p
-            role="alert"
-            className="p-4 bg-rose-950/50 border border-rose-500/30 text-rose-300 rounded-xl text-sm text-center"
-          >
-            {errorText(errorMessage, lang)}
-          </p>
-        )}
-
-        {/* Submit */}
-        <button
-          type="submit"
-          disabled={isSubmitting || !bookingsOpen}
-          className="w-full bg-gold-500 hover:bg-gold-600 disabled:bg-neutral-800 disabled:text-neutral-400 disabled:cursor-not-allowed text-black py-3.5 rounded-xl font-bold text-xs tracking-widest uppercase transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] cursor-pointer shadow-lg"
-        >
-          {isSubmitting ? t.sending : t.submit}
-        </button>
+            {isSubmitting ? t.sending : t.submit}
+          </button>
+        </fieldset>
       </form>
 
       <SuccessDialog

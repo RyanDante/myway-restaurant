@@ -19,7 +19,8 @@ export function OptimizedImage({
   fallback,
   ...props
 }: OptimizedImageProps) {
-  const [isLoaded, setIsLoaded] = useState(false);
+  // A photo the page opens with shows by itself, without waiting for the page's code
+  const [isLoaded, setIsLoaded] = useState(Boolean(props.priority));
   const [hasError, setHasError] = useState(false);
 
   return (
@@ -50,8 +51,7 @@ export function OptimizedImage({
         )}
         onLoad={() => setIsLoaded(true)}
         onError={() => setHasError(true)}
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        {...(!(props as any).priority && { loading: "lazy" })}
+        {...(!props.priority && { loading: "lazy" })}
         {...props}
       />
     </div>

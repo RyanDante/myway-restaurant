@@ -1,16 +1,10 @@
 "use client";
 
 import React, { useRef } from "react";
-import gsap from "gsap";
-import { useGSAP } from "@gsap/react";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { getCloudinaryImageUrl } from "@/lib/cloudinary";
+import { useReveal } from "@/components/ui/use-reveal";
 import { OptimizedImage } from "@/components/ui/OptimizedImage";
 import { useLang } from "@/components/use-lang";
-
-if (typeof window !== "undefined") {
-  gsap.registerPlugin(useGSAP, ScrollTrigger);
-}
 
 const images = [
   { src: getCloudinaryImageUrl("steak"), alt: { en: "Steak at MyWay Restaurant", fr: "Steak au restaurant MyWay" } },
@@ -28,22 +22,7 @@ export function ShowcaseGrid() {
   const lang = useLang();
   const container = useRef<HTMLDivElement>(null);
 
-  useGSAP(
-    () => {
-      gsap.from(".showcase-img", {
-        y: 100,
-        opacity: 0,
-        stagger: 0.2,
-        duration: 1,
-        ease: "power3.out",
-        scrollTrigger: {
-          trigger: container.current,
-          start: "top 75%",
-        },
-      });
-    },
-    { scope: container },
-  );
+  useReveal(container);
 
   return (
     <section
@@ -54,13 +33,14 @@ export function ShowcaseGrid() {
         {images.map((img, i) => (
           <div
             key={i}
-            className={`showcase-img relative w-full h-100 overflow-hidden ${i === 1 ? "md:-mt-12" : ""}`}
+            data-reveal
+            className={`relative w-full h-100 overflow-hidden ${i === 1 ? "md:-mt-12" : ""}`}
           >
             <OptimizedImage
               src={img.src}
               alt={img.alt[lang]}
               fill
-              sizes="(max-width: 768px) 100vw, 33vw"
+              sizes="(max-width: 768px) calc(100vw - 48px), (max-width: 1280px) 33vw, 400px"
               containerClassName="absolute inset-0"
               className="object-cover transition-transform duration-700 hover:scale-110"
             />

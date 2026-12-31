@@ -1,18 +1,12 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import gsap from "gsap";
-import { useGSAP } from "@gsap/react";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Plus, Minus } from "lucide-react";
 import { GoldDivider } from "@/components/ui/GoldDivider";
+import { useReveal } from "@/components/ui/use-reveal";
 import { useCopy, useLang } from "@/components/use-lang";
 import { OPENING_HOURS, dayName, formatHours } from "@/lib/hours";
 import { defineCopy } from "@/lib/i18n";
-
-if (typeof window !== "undefined") {
-  gsap.registerPlugin(useGSAP, ScrollTrigger);
-}
 
 /** Short, direct answers that hold on their own, because search engines and AI assistants quote them. */
 const COPY = defineCopy<FAQCopy>({
@@ -132,13 +126,13 @@ interface FAQItemProps {
   faq: FAQ;
   isOpen: boolean;
   onToggle: () => void;
-  index: number;
 }
 
-const FAQItem = ({ faq, isOpen, onToggle, index }: FAQItemProps) => {
+const FAQItem = ({ faq, isOpen, onToggle }: FAQItemProps) => {
   return (
     <div
-      className={`faq-item faq-item-${index} border-b border-gold-500/20 py-6`}
+      data-reveal
+      className="border-b border-gold-500/20 py-6"
     >
       <button
         onClick={onToggle}
@@ -190,44 +184,7 @@ export function FAQSection() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
   const containerRef = useRef<HTMLElement>(null);
 
-  useGSAP(
-    () => {
-      // Title animation
-      gsap.fromTo(
-        ".faq-title-elem",
-        { y: 50, opacity: 0 },
-        {
-          y: 0,
-          opacity: 1,
-          duration: 1,
-          stagger: 0.2,
-          ease: "power3.out",
-          scrollTrigger: {
-            trigger: containerRef.current,
-            start: "top 80%",
-          },
-        },
-      );
-
-      // FAQ items stagger animation
-      gsap.fromTo(
-        ".faq-item",
-        { y: 30, opacity: 0 },
-        {
-          y: 0,
-          opacity: 1,
-          duration: 0.8,
-          stagger: 0.15,
-          ease: "power2.out",
-          scrollTrigger: {
-            trigger: ".faq-list",
-            start: "top 85%",
-          },
-        },
-      );
-    },
-    { scope: containerRef },
-  );
+  useReveal(containerRef);
 
   return (
     <section
@@ -242,25 +199,24 @@ export function FAQSection() {
 
       <div className="max-w-4xl mx-auto px-6 relative z-10">
         <div className="text-center mb-16">
-          <p className="faq-title-elem text-gold-500 font-bold tracking-widest text-sm uppercase mb-4">
+          <p data-reveal className="text-gold-500 font-bold tracking-widest text-sm uppercase mb-4">
             {t.label}
           </p>
-          <h2 className="faq-title-elem text-3xl md:text-5xl font-black text-white uppercase tracking-wider mb-6">
+          <h2 data-reveal className="text-3xl md:text-5xl font-black text-white uppercase tracking-wider mb-6">
             {t.title[0]}{" "}
             <span className="text-gold-500 italic font-serif lowercase">
               {t.title[1]}
             </span>
           </h2>
-          <div className="faq-title-elem">
+          <div data-reveal>
             <GoldDivider variant="diamond" className="max-w-xs mx-auto" />
           </div>
         </div>
 
-        <div className="faq-list mt-12">
+        <div className="mt-12">
           {t.faqs.map((faq, index) => (
             <FAQItem
               key={index}
-              index={index}
               faq={faq}
               isOpen={openIndex === index}
               onToggle={() => setOpenIndex(openIndex === index ? null : index)}

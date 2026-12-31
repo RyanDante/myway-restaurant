@@ -5,7 +5,8 @@ import { LANGS, barePath, langOf, localePath, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { switchLanguage } from "./switch-language";
 
-const NAMES: Record<Lang, string> = { en: "English", fr: "Français" };
+/** Read aloud. Each starts with what the link shows, so asking for it by voice works. */
+const NAMES: Record<Lang, string> = { en: "EN, English", fr: "FR, Français" };
 
 /** Real links, so search engines find the French pages and "open in new tab" works. */
 export function LanguageSwitch({ className }: { className?: string }) {
