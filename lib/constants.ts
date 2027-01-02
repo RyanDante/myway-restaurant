@@ -13,7 +13,7 @@ export const RESTAURANT_INFO = {
   whatsappNumber: "237676614893",
   socials: {
     instagram: "https://instagram.com/myway_restaurant",
-    facebook: "https://facebook.com/myway_restaurant",
+    facebook: "https://www.facebook.com/profile.php?id=100089140076459",
     tiktok: "https://www.tiktok.com/@myway.restaurant",
     tripadvisor:
       "https://www.tripadvisor.com/Restaurant_Review-g482837-d27762051-Reviews-Myway_Restaurant_Buea-Buea_Southwest_Region.html",
