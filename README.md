@@ -1,61 +1,67 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# MyWay Restaurant
 
-## Getting Started
+The website and admin page of MyWay, a restaurant in Molyko, Buea, Cameroon.
 
-First, run the development server:
+- **Live site:** https://myway-restaurant.vercel.app (every push to `main` goes live)
+- **Visitors** read the menu, pre-order, book a table and send messages, in English (`/en`) or French (`/fr`). The site can be installed as an app.
+- **Staff** use `/admin` to answer bookings, edit the menu, read messages, see visitor numbers and change settings.
+
+| Part | What is used |
+| --- | --- |
+| Framework | Next.js 16 (App Router), React 19, TypeScript |
+| Styling and motion | Tailwind CSS 4, CSS animations, Framer Motion, GSAP (admin page only) |
+| Data | Firebase Firestore, reached only from the server |
+| Email | Gmail over SMTP, with Resend as backup |
+| Photos and videos | Cloudinary |
+| Hosting and page views | Vercel, Vercel Web Analytics |
+| Tests | Vitest |
+
+## Start here
+
+You need Node.js 24 (the version GitHub's checks use) and npm.
 
 ```bash
+git clone https://github.com/RyanDante/myway-restaurant.git
+cd myway-restaurant
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000. **This works without any settings.** The site then uses its built-in menu, and bookings cannot be saved.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+To use the database, emails and admin page, copy `.env.example` to `.env.local` and fill it in. The file explains each value.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+> [!CAUTION]
+> **The owner's `.env.local` points at the live database and the real email account.** With it, a test booking on your computer is a real booking and sends real emails, and the admin page changes the real menu. Use [your own Firebase project](docs/operations.md#a-safe-database-for-development) for development.
 
-## Checking changes
+## Commands
 
-```bash
-npm run check   # lint, types and tests
-npm run build   # production build
-```
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Starts the site for development |
+| `npm run check` | Lint, types and tests. Run it before every pull request |
+| `npm run build` | Production build |
+| `npm start` | Serves the production build. The service worker only runs here and on the live site |
+| `npx tsx scripts/seed-menu.ts` | **Overwrites dishes in the database** with the built-in menu. [Read this first](docs/operations.md#a-safe-database-for-development) |
 
-GitHub runs the same checks on every pull request (`.github/workflows/ci.yml`). The tests use an in-memory
-database and a fake mail server, so they never touch real bookings or send email.
+The tests use an in-memory database and a fake mail server, so they never touch real bookings or send email. GitHub runs the same checks and the build on every pull request (`.github/workflows/ci.yml`).
 
-## Where to change things
+## Documentation
 
-- Opening hours: `lib/hours.ts` (used by every page, the booking form and search engines)
-- Website address: `SITE_URL` in `lib/constants.ts`
-- Bookings open or closed, customer emails, WhatsApp number, alert address: the admin Settings tab
-- Page titles and descriptions in search engines: `lib/pages.ts`
-- Dish descriptions: the admin Menu tab. Dishes left blank there use `lib/dish-descriptions.ts`
-- Text in English and French: next to where it is used, in each component's `COPY`
-- Google Search Console and Bing Webmaster Tools: put their codes in `GOOGLE_SITE_VERIFICATION` and `BING_SITE_VERIFICATION` in Vercel, then redeploy
-- Admin passcode: the admin Settings tab. `ADMIN_PASSKEY` only works until one is set there; to reset a forgotten one, delete `settings/admin` in Firestore
+| Read | For |
+| --- | --- |
+| [docs/architecture.md](docs/architecture.md) | How the code is organised, and the parts that surprise people |
+| [docs/api-and-data.md](docs/api-and-data.md) | API routes, database collections, limits and emails |
+| [docs/operations.md](docs/operations.md) | Deploying, common changes, recovery and troubleshooting |
+| [docs/handover.md](docs/handover.md) | Accounts to share, and how to pass on the secrets safely |
+| [.env.example](.env.example) | Every setting, and where to get it |
 
-## Learn More
+`structure/` holds the plans from before the site was built. Much of it was never built that way, so trust `docs/` and the code.
 
-To learn more about Next.js, take a look at the following resources:
+## Working on the code
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
-
-##
-
-create me a private admin dashboard that has its own special route so i can access, monitor traffic and configure options, and heavily manage the menu tabs, and requests from the other features tailored to this website
+1. Branch from an up-to-date `main`.
+2. This Next.js version differs from older ones. Read the guide in `node_modules/next/dist/docs/` before using an API you have not used here (see `AGENTS.md`).
+3. Run `npm run check` and `npm run build`.
+4. Open a pull request. Vercel adds a preview link to it. Previews may use the live database, so do not submit test bookings there.
+5. Merging to `main` puts the change live.
